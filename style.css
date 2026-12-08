@@ -208,7 +208,7 @@ body.is-remote {
    ============================================================ */
 .widget-clock {
   justify-content: space-between;
-  padding: 14px 20px 14px 20px;
+  padding: 14px 16px 14px 18px;
   background: linear-gradient(160deg, #1f1f23 0%, #141416 100%);
   overflow: hidden;
 }
@@ -255,7 +255,7 @@ body.is-remote {
 
 .time-main {
   font-family: 'Barlow Condensed', 'AvenirNextCondensed-DemiBold', 'Avenir Next Condensed', -apple-system, sans-serif;
-  font-size: 188px;
+  font-size: 174px;
   font-weight: 600;
   line-height: 0.84;
   letter-spacing: -2px;
@@ -267,7 +267,7 @@ body.is-remote {
 
 .clock-colon {
   display: inline;
-  margin: 0 2px;
+  margin: 0 -4px;
   color: rgba(255, 255, 255, 0.6);
   animation: apple-pulse-colon 2s ease-in-out infinite;
 }
@@ -278,13 +278,13 @@ body.is-remote {
 }
 
 .time-seconds-box {
-  margin-left: 12px;
+  margin-left: 8px;
   flex-shrink: 0;
 }
 
 #clock-seconds {
   font-family: 'Barlow Condensed', 'AvenirNextCondensed-Medium', 'Avenir Next Condensed', -apple-system, sans-serif;
-  font-size: 50px;
+  font-size: 46px;
   font-weight: 500;
   line-height: 1;
   color: var(--label-tertiary);
