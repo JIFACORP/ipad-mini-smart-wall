@@ -160,7 +160,7 @@ body.is-remote {
 
 .col-left {
   display: grid;
-  grid-template-rows: 0.90fr 1.10fr;
+  grid-template-rows: 0.92fr 1.08fr;
   grid-gap: 12px;
   min-height: 0;
 }
@@ -208,31 +208,37 @@ body.is-remote {
    ============================================================ */
 .widget-clock {
   justify-content: center;
-  padding: 14px 16px;
+  padding: 14px 18px;
   background: linear-gradient(160deg, #1f1f23 0%, #141416 100%);
 }
 
 .clock-top-meta {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   margin-bottom: 10px;
 }
 
 .date-display {
-  font-size: 20px;
+  font-size: 32px;
   font-weight: 600;
-  color: var(--label-secondary);
+  line-height: 1.12;
+  color: rgba(255, 255, 255, 0.9);
   text-transform: capitalize;
-  letter-spacing: -0.2px;
+  letter-spacing: -0.6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
 }
 
 .greeting-pill {
   font-size: 13px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.82);
   background: rgba(255, 255, 255, 0.09);
-  padding: 5px 13px;
+  padding: 4px 12px;
+  margin-bottom: 8px;
   border-radius: var(--radius-pill);
   white-space: nowrap;
 }
@@ -1230,6 +1236,9 @@ body.is-remote {
   }
   .col-left, .col-right {
     grid-template-rows: auto auto;
+  }
+  .date-display {
+    font-size: 24px;
   }
   .time-main {
     font-size: 112px;
