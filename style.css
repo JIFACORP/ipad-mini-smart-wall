@@ -854,8 +854,9 @@ body.is-remote {
 }
 
 .modal-radios-card {
-  max-width: 780px;
-  max-height: 86vh;
+  max-width: 880px;
+  width: 92%;
+  max-height: 88vh;
 }
 
 .modal-header {
@@ -888,22 +889,23 @@ body.is-remote {
   padding: 16px 20px;
 }
 
-/* Filtro y Catálogo de 19 Radios */
+/* Filtro y Catálogo de 40 Radios */
 .radio-filter-bar {
   display: flex;
-  padding: 12px 20px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  overflow-x: auto;
+  flex-wrap: wrap;
+  padding: 10px 18px 4px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .filter-pill {
   background: rgba(255, 255, 255, 0.08);
   border: none;
   color: var(--label-secondary);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
-  padding: 6px 14px;
-  margin-right: 8px;
+  padding: 6px 12px;
+  margin-right: 6px;
+  margin-bottom: 6px;
   border-radius: var(--radius-pill);
   white-space: nowrap;
   cursor: pointer;
