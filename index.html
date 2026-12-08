@@ -10,7 +10,10 @@
   <title>Smart Wall · Temuco</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" href="icon.svg">
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
   <!-- ==========================================
@@ -21,7 +24,7 @@
     <!-- BARRA SUPERIOR MINIMALISTA -->
     <header class="top-bar">
       <div class="location-badge">
-        <svg class="icon-geo" viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+        <svg class="icon-geo" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
           <path d="M21 3L3 10.53v.98l6.84 2.65L12.48 21h.98L21 3z"/>
         </svg>
         <span class="loc-text">Temuco, Chile</span>
@@ -32,7 +35,7 @@
 
       <div class="top-actions">
         <button id="btn-connect" class="apple-pill-btn green" type="button" title="Controlar desde otro teléfono o PC">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
             <rect x="7" y="2" width="10" height="20" rx="2" ry="2"></rect>
             <line x1="12" y1="18" x2="12" y2="18.01"></line>
           </svg>
@@ -40,7 +43,7 @@
         </button>
 
         <button id="btn-reload" class="apple-pill-btn" type="button" title="Recargar pantalla">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
             <path d="M23 4v6h-6M1 20v-6h6"/>
             <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
           </svg>
@@ -48,7 +51,7 @@
         </button>
 
         <button id="btn-fullscreen" class="apple-pill-btn icon-only" type="button" title="Pantalla Completa">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
             <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
           </svg>
         </button>
@@ -84,7 +87,7 @@
               <div class="weather-current-left">
                 <div class="weather-city-line">
                   <span>Temuco</span>
-                  <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
                     <path d="M21 3L3 10.53v.98l6.84 2.65L12.48 21h.98L21 3z"/>
                   </svg>
                 </div>
@@ -131,16 +134,9 @@
             </div>
 
             <div class="music-header-actions">
-              <button class="apple-mini-pill bt" id="btn-bluetooth" type="button" title="Conectar Parlante Bluetooth">
-                <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
-                  <path d="M17.71 7.71L12 2h-1v7.59L6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 11 14.41V22h1l5.71-5.71-4.3-4.29 4.3-4.29zM13 5.83l1.88 1.88L13 9.59V5.83zm1.88 10.46L13 18.17v-3.76l1.88 1.88z"/>
-                </svg>
-                <span>Bluetooth</span>
-              </button>
-
               <button class="apple-mini-pill catalog" id="btn-all-radios" type="button">
                 <span>Radios (40)</span>
-                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5">
                   <polyline points="9 18 15 12 9 6"></polyline>
                 </svg>
               </button>
@@ -163,10 +159,10 @@
             </div>
 
             <button class="apple-play-circle" id="btn-play-pause" type="button" aria-label="Reproducir o pausar">
-              <svg id="play-icon" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+              <svg id="play-icon" viewBox="0 0 24 24" width="30" height="30" fill="currentColor">
                 <path d="M8 5.14v14l11-7-11-7z"/>
               </svg>
-              <svg id="pause-icon" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" style="display:none;">
+              <svg id="pause-icon" viewBox="0 0 24 24" width="28" height="28" fill="currentColor" style="display:none;">
                 <rect x="6" y="5" width="4.5" height="14" rx="1.5"/>
                 <rect x="13.5" y="5" width="4.5" height="14" rx="1.5"/>
               </svg>
@@ -394,6 +390,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>

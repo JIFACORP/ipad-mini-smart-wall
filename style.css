@@ -58,7 +58,7 @@ body.is-remote {
   flex-direction: column;
   width: 100vw;
   height: 100vh;
-  padding: 22px 16px 14px 16px;
+  padding: 20px 14px 12px 14px;
   background: radial-gradient(circle at 18% 18%, rgba(10, 132, 255, 0.08), transparent 42%),
               radial-gradient(circle at 82% 72%, rgba(255, 55, 95, 0.06), transparent 42%),
               #000000;
@@ -69,8 +69,8 @@ body.is-remote {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  height: 34px;
-  margin-bottom: 8px;
+  height: 36px;
+  margin-bottom: 10px;
   padding: 0 4px;
   flex-shrink: 0;
 }
@@ -78,7 +78,7 @@ body.is-remote {
 .location-badge {
   display: flex;
   align-items: center;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--label-secondary);
 }
@@ -116,9 +116,9 @@ body.is-remote {
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: #ffffff;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  padding: 6px 12px;
+  padding: 7px 14px;
   margin-left: 8px;
   border-radius: var(--radius-pill);
   cursor: pointer;
@@ -126,12 +126,12 @@ body.is-remote {
 }
 
 .apple-pill-btn svg {
-  margin-right: 5px;
+  margin-right: 6px;
   flex-shrink: 0;
 }
 
 .apple-pill-btn.icon-only {
-  padding: 6px 9px;
+  padding: 7px 10px;
 }
 
 .apple-pill-btn.icon-only svg {
@@ -152,23 +152,23 @@ body.is-remote {
 .main-grid {
   flex: 1;
   display: grid;
-  grid-template-columns: 1.08fr 0.92fr;
-  grid-gap: 12px;
-  height: calc(100% - 44px);
+  grid-template-columns: 1.05fr 0.95fr;
+  grid-gap: 11px;
+  height: calc(100% - 46px);
   min-height: 0;
 }
 
 .col-left {
   display: grid;
-  grid-template-rows: 0.94fr 1.06fr;
-  grid-gap: 12px;
+  grid-template-rows: 0.90fr 1.10fr;
+  grid-gap: 11px;
   min-height: 0;
 }
 
 .col-right {
   display: grid;
-  grid-template-rows: 1.18fr 0.82fr;
-  grid-gap: 12px;
+  grid-template-rows: 1.14fr 0.86fr;
+  grid-gap: 11px;
   min-height: 0;
 }
 
@@ -176,7 +176,7 @@ body.is-remote {
   background: var(--widget-bg);
   border: 1px solid var(--widget-border);
   border-radius: var(--radius-widget);
-  padding: 16px 20px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
   position: relative;
@@ -187,7 +187,7 @@ body.is-remote {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   flex-shrink: 0;
 }
 
@@ -197,18 +197,18 @@ body.is-remote {
 }
 
 .widget-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--label-secondary);
-  letter-spacing: 0.2px;
+  font-size: 16px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.88);
+  letter-spacing: -0.1px;
 }
 
 /* ============================================================
-   WIDGET 1: RELOJ APPLE STANDBY
+   WIDGET 1: RELOJ APPLE STANDBY (TIPOGRAFÍA CONDENSADA NATURAL)
    ============================================================ */
 .widget-clock {
   justify-content: space-between;
-  padding: 14px 20px 16px 20px;
+  padding: 14px 20px 14px 20px;
   background: linear-gradient(160deg, #1f1f23 0%, #141416 100%);
   overflow: hidden;
 }
@@ -217,13 +217,13 @@ body.is-remote {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  margin-bottom: 6px;
+  margin-bottom: 2px;
   position: relative;
   z-index: 2;
 }
 
 .date-display {
-  font-size: 30px;
+  font-size: 29px;
   font-weight: 600;
   line-height: 1.15;
   color: rgba(255, 255, 255, 0.92);
@@ -241,38 +241,34 @@ body.is-remote {
   color: rgba(255, 255, 255, 0.82);
   background: rgba(255, 255, 255, 0.09);
   padding: 4px 12px;
-  margin-bottom: 6px;
+  margin-bottom: 5px;
   border-radius: var(--radius-pill);
   white-space: nowrap;
 }
 
 .clock-display {
   display: flex;
-  align-items: flex-end;
+  align-items: baseline;
   white-space: nowrap;
-  height: 174px;
   width: 100%;
 }
 
 .time-main {
-  font-size: 146px;
+  font-family: 'Barlow Condensed', 'AvenirNextCondensed-DemiBold', 'Avenir Next Condensed', -apple-system, sans-serif;
+  font-size: 188px;
   font-weight: 600;
-  line-height: 0.88;
-  letter-spacing: -4px;
+  line-height: 0.84;
+  letter-spacing: -2px;
   color: #ffffff;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   flex-shrink: 0;
-  -webkit-transform: scaleY(1.36);
-  transform: scaleY(1.36);
-  -webkit-transform-origin: left bottom;
-  transform-origin: left bottom;
 }
 
 .clock-colon {
   display: inline;
-  margin: 0 -1px;
-  color: rgba(255, 255, 255, 0.65);
+  margin: 0 2px;
+  color: rgba(255, 255, 255, 0.6);
   animation: apple-pulse-colon 2s ease-in-out infinite;
 }
 
@@ -282,22 +278,17 @@ body.is-remote {
 }
 
 .time-seconds-box {
-  margin-left: 10px;
-  margin-bottom: 6px;
+  margin-left: 12px;
   flex-shrink: 0;
 }
 
 #clock-seconds {
-  display: inline-block;
-  font-size: 36px;
-  font-weight: 600;
+  font-family: 'Barlow Condensed', 'AvenirNextCondensed-Medium', 'Avenir Next Condensed', -apple-system, sans-serif;
+  font-size: 50px;
+  font-weight: 500;
   line-height: 1;
   color: var(--label-tertiary);
   font-variant-numeric: tabular-nums;
-  -webkit-transform: scaleY(1.22);
-  transform: scaleY(1.22);
-  -webkit-transform-origin: left bottom;
-  transform-origin: left bottom;
 }
 
 /* ============================================================
@@ -335,20 +326,20 @@ body.is-remote {
 .weather-city-line {
   display: flex;
   align-items: center;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 600;
   color: #ffffff;
-  margin-bottom: 1px;
+  margin-bottom: 2px;
 }
 
 .weather-city-line svg {
-  margin-left: 5px;
+  margin-left: 6px;
 }
 
 .weather-temp-hero {
-  font-size: 56px;
-  font-weight: 400;
-  line-height: 1;
+  font-size: 64px;
+  font-weight: 500;
+  line-height: 0.96;
   color: #ffffff;
   letter-spacing: -2px;
 }
@@ -361,23 +352,23 @@ body.is-remote {
 }
 
 .weather-icon-hero {
-  height: 50px;
+  height: 58px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
 }
 
 .weather-desc-hero {
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 700;
   color: #ffffff;
   margin-top: 1px;
 }
 
 .weather-minmax-hero {
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.86);
+  color: rgba(255, 255, 255, 0.88);
   margin-top: 1px;
 }
 
@@ -448,8 +439,8 @@ body.is-remote {
 }
 
 .forecast-icon-col {
-  width: 44px;
-  height: 38px;
+  width: 50px;
+  height: 42px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -513,12 +504,12 @@ body.is-remote {
 }
 
 .apple-music-dot {
-  width: 9px;
-  height: 9px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
   background: var(--apple-pink);
-  box-shadow: 0 0 8px rgba(255, 55, 95, 0.7);
-  margin-right: 8px;
+  box-shadow: 0 0 9px rgba(255, 55, 95, 0.75);
+  margin-right: 9px;
 }
 
 .music-header-actions {
@@ -529,12 +520,12 @@ body.is-remote {
 .apple-mini-pill {
   display: inline-flex;
   align-items: center;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 5px 11px;
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 7px 14px;
   margin-left: 6px;
   border-radius: var(--radius-pill);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -543,49 +534,39 @@ body.is-remote {
   flex-shrink: 0;
 }
 
-.apple-mini-pill.bt svg {
-  margin-right: 5px;
-}
-
 .apple-mini-pill.catalog svg {
-  margin-left: 4px;
-}
-
-.apple-mini-pill.bt {
-  background: rgba(10, 132, 255, 0.16);
-  border-color: rgba(10, 132, 255, 0.35);
-  color: #64d2ff;
+  margin-left: 5px;
 }
 
 .apple-mini-pill.catalog {
-  background: rgba(255, 55, 95, 0.18);
-  border-color: rgba(255, 55, 95, 0.4);
-  color: #ff6482;
+  background: rgba(255, 55, 95, 0.2);
+  border-color: rgba(255, 55, 95, 0.45);
+  color: #ff6987;
 }
 
 /* NOW PLAYING HERO */
 .now-playing-stage {
   display: flex;
   align-items: center;
-  padding: 6px 0;
+  padding: 8px 0;
 }
 
 .artwork-squircle {
-  width: 68px;
-  height: 68px;
-  border-radius: 16px;
+  width: 92px;
+  height: 92px;
+  border-radius: 22px;
   background: linear-gradient(135deg, #ff375f, #9e1131);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  margin-right: 16px;
+  margin-right: 18px;
   flex-shrink: 0;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
 }
 
 .artwork-monogram {
-  font-size: 18px;
+  font-size: 24px;
   font-weight: 800;
   letter-spacing: 0.5px;
   color: #ffffff;
@@ -594,13 +575,13 @@ body.is-remote {
 .eq-bars {
   display: flex;
   align-items: flex-end;
-  height: 11px;
-  margin-top: 4px;
+  height: 15px;
+  margin-top: 6px;
 }
 
 .eq-bars span {
-  width: 3px;
-  margin: 0 1.5px;
+  width: 3.5px;
+  margin: 0 2px;
   background: rgba(255, 255, 255, 0.92);
   border-radius: 2px;
   animation: eq-bounce 1s ease-in-out infinite;
@@ -608,14 +589,14 @@ body.is-remote {
 
 .eq-bars.paused span {
   animation-play-state: paused;
-  height: 3px !important;
+  height: 4px !important;
   opacity: 0.45;
 }
 
-.eq-bars span:nth-child(1) { height: 5px; animation-delay: 0.0s; }
-.eq-bars span:nth-child(2) { height: 11px; animation-delay: 0.2s; }
-.eq-bars span:nth-child(3) { height: 7px; animation-delay: 0.4s; }
-.eq-bars span:nth-child(4) { height: 10px; animation-delay: 0.15s; }
+.eq-bars span:nth-child(1) { height: 7px; animation-delay: 0.0s; }
+.eq-bars span:nth-child(2) { height: 15px; animation-delay: 0.2s; }
+.eq-bars span:nth-child(3) { height: 10px; animation-delay: 0.4s; }
+.eq-bars span:nth-child(4) { height: 13px; animation-delay: 0.15s; }
 
 @keyframes eq-bounce {
   0%, 100% { transform: scaleY(0.35); }
@@ -625,39 +606,39 @@ body.is-remote {
 .now-playing-meta {
   flex: 1;
   min-width: 0;
-  margin-right: 12px;
+  margin-right: 14px;
 }
 
 .track-title {
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 700;
   color: #ffffff;
-  letter-spacing: -0.3px;
+  letter-spacing: -0.4px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .track-artist {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--label-secondary);
-  margin-top: 2px;
+  margin-top: 3px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .stream-status {
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--label-tertiary);
-  margin-top: 3px;
+  margin-top: 4px;
 }
 
 .apple-play-circle {
-  width: 52px;
-  height: 52px;
+  width: 66px;
+  height: 66px;
   border-radius: 50%;
   background: #ffffff;
   color: #000000;
@@ -667,7 +648,7 @@ body.is-remote {
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
 }
 
 .apple-play-circle:active {
@@ -681,27 +662,29 @@ body.is-remote {
 }
 
 .recents-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.8px;
   color: var(--label-tertiary);
-  margin-bottom: 7px;
+  margin-bottom: 8px;
 }
 
 .recent-radios-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  grid-gap: 8px;
+  grid-gap: 10px;
 }
 
 .recent-radio-tile {
   background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
-  padding: 9px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 16px;
+  padding: 11px 12px;
+  min-height: 96px;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   cursor: pointer;
   text-align: left;
   min-width: 0;
@@ -709,7 +692,7 @@ body.is-remote {
 
 .recent-radio-tile.active {
   background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.35);
+  border-color: rgba(255, 255, 255, 0.38);
 }
 
 .mini-top-row {
@@ -717,32 +700,32 @@ body.is-remote {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .mini-badge {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   color: #ffffff;
   flex-shrink: 0;
 }
 
 .mini-dial {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--label-secondary);
   white-space: nowrap;
 }
 
 .mini-name {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14.5px;
+  font-weight: 700;
   color: #ffffff;
   white-space: nowrap;
   overflow: hidden;
@@ -754,42 +737,46 @@ body.is-remote {
    WIDGET 4: APPLE HOME (CASA)
    ============================================================ */
 .widget-home {
-  justify-content: space-between;
+  justify-content: flex-start;
 }
 
 .home-count {
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--label-tertiary);
 }
 
 .home-tiles-grid {
+  flex: 1;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-gap: 10px;
+  grid-template-rows: 1fr 1fr;
+  grid-gap: 11px;
+  min-height: 0;
 }
 
 .home-tile {
   background: var(--widget-inner);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 16px;
-  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 18px;
+  padding: 12px 14px;
   display: flex;
   align-items: center;
   cursor: pointer;
   text-align: left;
+  min-height: 0;
 }
 
 .home-icon-circle {
-  width: 34px;
-  height: 34px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.1);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 17px;
-  margin-right: 10px;
+  font-size: 24px;
+  margin-right: 12px;
   flex-shrink: 0;
 }
 
@@ -799,8 +786,8 @@ body.is-remote {
 }
 
 .home-tile-name {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   color: #ffffff;
   white-space: nowrap;
   overflow: hidden;
@@ -808,10 +795,10 @@ body.is-remote {
 }
 
 .home-tile-state {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--label-secondary);
-  margin-top: 1px;
+  margin-top: 2px;
 }
 
 .home-tile.on {
@@ -1265,9 +1252,9 @@ body.is-remote {
     font-size: 24px;
   }
   .clock-display {
-    height: 148px;
+    height: auto;
   }
   .time-main {
-    font-size: 112px;
+    font-size: 136px;
   }
 }
