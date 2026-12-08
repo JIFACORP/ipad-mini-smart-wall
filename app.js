@@ -433,7 +433,7 @@
           elMinMax.textContent = 'Máx ' + maxToday + '° · Mín ' + minToday + '°';
         }
 
-        const currentInfo = getAppleWeatherIcon(current.weather_code, current.is_day === 1, 46);
+        const currentInfo = getAppleWeatherIcon(current.weather_code, current.is_day === 1, 52);
         elDesc.textContent = currentInfo.text;
         elIcon.innerHTML = currentInfo.svg;
 
@@ -447,7 +447,7 @@
             const isTomorrow = (i === 1);
             const dayLabel = isTomorrow ? 'Mañana' : diasSemana[d.getDay()];
             const dayCode = daily.weather_code[i];
-            const dayInfo = getAppleWeatherIcon(dayCode, true, 22);
+            const dayInfo = getAppleWeatherIcon(dayCode, true, 38);
             const dayMax = Math.round(daily.temperature_2m_max[i]);
             const dayMin = Math.round(daily.temperature_2m_min[i]);
 

@@ -160,7 +160,7 @@ body.is-remote {
 
 .col-left {
   display: grid;
-  grid-template-rows: 0.92fr 1.08fr;
+  grid-template-rows: 0.94fr 1.06fr;
   grid-gap: 12px;
   min-height: 0;
 }
@@ -207,8 +207,8 @@ body.is-remote {
    WIDGET 1: RELOJ APPLE STANDBY
    ============================================================ */
 .widget-clock {
-  justify-content: center;
-  padding: 14px 18px;
+  justify-content: space-between;
+  padding: 12px 18px 14px 18px;
   background: linear-gradient(160deg, #1f1f23 0%, #141416 100%);
 }
 
@@ -216,14 +216,14 @@ body.is-remote {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  margin-bottom: 10px;
+  margin-bottom: 4px;
 }
 
 .date-display {
   font-size: 32px;
   font-weight: 600;
   line-height: 1.12;
-  color: rgba(255, 255, 255, 0.9);
+  color: rgba(255, 255, 255, 0.92);
   text-transform: capitalize;
   letter-spacing: -0.6px;
   white-space: nowrap;
@@ -238,23 +238,28 @@ body.is-remote {
   color: rgba(255, 255, 255, 0.82);
   background: rgba(255, 255, 255, 0.09);
   padding: 4px 12px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   border-radius: var(--radius-pill);
   white-space: nowrap;
 }
 
 .clock-display {
   display: flex;
-  align-items: baseline;
-  line-height: 0.9;
+  align-items: flex-end;
+  height: 192px;
 }
 
 .time-main {
-  font-size: 160px;
+  font-size: 162px;
   font-weight: 700;
+  line-height: 0.88;
   letter-spacing: -5px;
   color: #ffffff;
   font-variant-numeric: tabular-nums;
+  -webkit-transform: scaleY(1.48);
+  transform: scaleY(1.48);
+  -webkit-transform-origin: left bottom;
+  transform-origin: left bottom;
 }
 
 .clock-colon {
@@ -271,13 +276,20 @@ body.is-remote {
 
 .time-seconds-box {
   margin-left: 8px;
+  margin-bottom: 8px;
 }
 
 #clock-seconds {
-  font-size: 36px;
-  font-weight: 500;
+  display: inline-block;
+  font-size: 38px;
+  font-weight: 600;
+  line-height: 1;
   color: var(--label-tertiary);
   font-variant-numeric: tabular-nums;
+  -webkit-transform: scaleY(1.25);
+  transform: scaleY(1.25);
+  -webkit-transform-origin: left bottom;
+  transform-origin: left bottom;
 }
 
 /* ============================================================
@@ -285,7 +297,7 @@ body.is-remote {
    ============================================================ */
 .widget-weather {
   justify-content: flex-start;
-  padding: 14px 18px;
+  padding: 12px 16px;
   background: linear-gradient(155deg, #1b2f52 0%, #0d1629 100%);
   border-color: rgba(100, 210, 255, 0.16);
 }
@@ -315,7 +327,7 @@ body.is-remote {
 .weather-city-line {
   display: flex;
   align-items: center;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   color: #ffffff;
   margin-bottom: 1px;
@@ -326,8 +338,8 @@ body.is-remote {
 }
 
 .weather-temp-hero {
-  font-size: 54px;
-  font-weight: 300;
+  font-size: 56px;
+  font-weight: 400;
   line-height: 1;
   color: #ffffff;
   letter-spacing: -2px;
@@ -341,31 +353,31 @@ body.is-remote {
 }
 
 .weather-icon-hero {
-  height: 44px;
+  height: 50px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
 }
 
 .weather-desc-hero {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 700;
   color: #ffffff;
   margin-top: 1px;
 }
 
 .weather-minmax-hero {
-  font-size: 12px;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.78);
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.86);
   margin-top: 1px;
 }
 
 .weather-sub-metrics {
   display: flex;
   align-items: center;
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.74);
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.82);
   margin-top: 4px;
 }
 
@@ -381,7 +393,7 @@ body.is-remote {
 
 .weather-divider {
   height: 1px;
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.16);
   margin: 7px 0;
   flex-shrink: 0;
 }
@@ -391,7 +403,7 @@ body.is-remote {
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: space-around;
+  justify-content: space-between;
   min-height: 0;
 }
 
@@ -399,10 +411,10 @@ body.is-remote {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 7px 12px;
-  margin-bottom: 3px;
-  border-radius: 11px;
-  font-size: 14px;
+  padding: 8px 12px;
+  margin-bottom: 4px;
+  border-radius: 14px;
+  font-size: 18px;
 }
 
 .forecast-row:last-child {
@@ -410,14 +422,15 @@ body.is-remote {
 }
 
 .forecast-row.tomorrow {
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.18);
 }
 
 .forecast-day-col {
-  width: 78px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.85);
+  width: 106px;
+  font-size: 19px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.92);
   flex-shrink: 0;
 }
 
@@ -427,7 +440,8 @@ body.is-remote {
 }
 
 .forecast-icon-col {
-  width: 32px;
+  width: 44px;
+  height: 38px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -436,10 +450,10 @@ body.is-remote {
 
 .forecast-cond-col {
   flex: 1;
-  font-size: 13px;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.84);
-  padding: 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.88);
+  padding: 0 10px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -447,7 +461,7 @@ body.is-remote {
 
 .forecast-row.tomorrow .forecast-cond-col {
   color: #ffffff;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .forecast-temps-col {
@@ -458,27 +472,27 @@ body.is-remote {
 }
 
 .forecast-min {
-  font-size: 14px;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.65);
-  width: 28px;
+  font-size: 19px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.72);
+  width: 36px;
   text-align: right;
 }
 
 .forecast-bar {
-  width: 38px;
-  height: 4px;
-  border-radius: 4px;
+  width: 32px;
+  height: 6px;
+  border-radius: 6px;
   background: linear-gradient(90deg, #64d2ff 0%, #ffd60a 100%);
   margin: 0 8px;
-  opacity: 0.9;
+  opacity: 0.95;
 }
 
 .forecast-max {
-  font-size: 14px;
+  font-size: 20px;
   font-weight: 700;
   color: #ffffff;
-  width: 28px;
+  width: 38px;
   text-align: right;
 }
 
@@ -1239,6 +1253,9 @@ body.is-remote {
   }
   .date-display {
     font-size: 24px;
+  }
+  .clock-display {
+    height: 148px;
   }
   .time-main {
     font-size: 112px;
