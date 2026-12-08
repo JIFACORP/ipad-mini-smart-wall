@@ -403,7 +403,7 @@
     const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + LAT_TEMUCO +
       '&longitude=' + LON_TEMUCO +
       '&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m' +
-      '&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=8&timezone=America%2FSantiago';
+      '&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=4&timezone=America%2FSantiago';
 
     fetch(url)
       .then(function(res) {
@@ -437,10 +437,10 @@
         elDesc.textContent = currentInfo.text;
         elIcon.innerHTML = currentInfo.svg;
 
-        // Pronóstico de 7 días (Mañana + siguientes 6 días)
+        // Pronóstico de 3 días (Mañana + siguientes 2 días)
         if (daily && daily.time && daily.time.length > 1) {
           let html = '';
-          const totalDays = Math.min(7, daily.time.length - 1);
+          const totalDays = Math.min(3, daily.time.length - 1);
           for (let i = 1; i <= totalDays; i++) {
             const dateStr = daily.time[i];
             const d = new Date(dateStr + 'T12:00:00');
