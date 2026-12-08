@@ -160,7 +160,7 @@ body.is-remote {
 
 .col-left {
   display: grid;
-  grid-template-rows: 0.56fr 1.44fr;
+  grid-template-rows: 0.62fr 1.38fr;
   grid-gap: 12px;
   min-height: 0;
 }
@@ -208,7 +208,7 @@ body.is-remote {
    ============================================================ */
 .widget-clock {
   justify-content: center;
-  padding: 12px 20px;
+  padding: 10px 20px;
   background: linear-gradient(160deg, #1f1f23 0%, #141416 100%);
 }
 
@@ -240,13 +240,13 @@ body.is-remote {
 .clock-display {
   display: flex;
   align-items: baseline;
-  line-height: 1;
+  line-height: 0.95;
 }
 
 .time-main {
-  font-size: 88px;
-  font-weight: 600;
-  letter-spacing: -3px;
+  font-size: 122px;
+  font-weight: 700;
+  letter-spacing: -4px;
   color: #ffffff;
   font-variant-numeric: tabular-nums;
 }
@@ -268,7 +268,7 @@ body.is-remote {
 }
 
 #clock-seconds {
-  font-size: 28px;
+  font-size: 34px;
   font-weight: 500;
   color: var(--label-tertiary);
   font-variant-numeric: tabular-nums;
@@ -1232,6 +1232,6 @@ body.is-remote {
     grid-template-rows: auto auto;
   }
   .time-main {
-    font-size: 76px;
+    font-size: 96px;
   }
 }
