@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=15">
+  <link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
   <!-- ==========================================
@@ -125,15 +125,22 @@
       <!-- COLUMNA DERECHA: RADIO & CASA -->
       <div class="col-right">
 
-        <!-- WIDGET 3: RADIO EN VIVO + ÚLTIMAS 3 -->
+        <!-- WIDGET 3: RADIO EN VIVO + MI MÚSICA DRIVE -->
         <section class="widget widget-music" id="widget-music">
           <div class="widget-header">
             <div class="widget-title-group">
-              <span class="apple-music-dot"></span>
-              <span class="widget-label">Radio en Vivo</span>
+              <span class="apple-music-dot" id="music-widget-dot"></span>
+              <span class="widget-label" id="music-widget-label">Radio en Vivo</span>
             </div>
 
             <div class="music-header-actions">
+              <button class="apple-mini-pill drive" id="btn-drive-music" type="button">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3">
+                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <span>Mi Música</span>
+              </button>
+
               <button class="apple-mini-pill catalog" id="btn-all-radios" type="button">
                 <span>Radios (40)</span>
                 <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -154,19 +161,33 @@
 
             <div class="now-playing-meta">
               <div class="track-title" id="track-title">Radio ADN</div>
-              <div class="track-artist" id="track-artist">91.7 FM · Noticias & Deportes</div>
+              <div class="track-artist" id="track-artist">91.7 FM · Noticias &amp; Deportes</div>
               <div class="stream-status" id="stream-status">En pausa · Toca Play</div>
             </div>
 
-            <button class="apple-play-circle" id="btn-play-pause" type="button" aria-label="Reproducir o pausar">
-              <svg id="play-icon" viewBox="0 0 24 24" width="30" height="30" fill="currentColor">
-                <path d="M8 5.14v14l11-7-11-7z"/>
-              </svg>
-              <svg id="pause-icon" viewBox="0 0 24 24" width="28" height="28" fill="currentColor" style="display:none;">
-                <rect x="6" y="5" width="4.5" height="14" rx="1.5"/>
-                <rect x="13.5" y="5" width="4.5" height="14" rx="1.5"/>
-              </svg>
-            </button>
+            <div class="player-controls-group">
+              <button class="apple-skip-circle" id="btn-prev-track" type="button" aria-label="Canción anterior" style="display:none;">
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor">
+                  <path d="M6 6h2.5v12H6zm3.5 6l9 6V6z"/>
+                </svg>
+              </button>
+
+              <button class="apple-play-circle" id="btn-play-pause" type="button" aria-label="Reproducir o pausar">
+                <svg id="play-icon" viewBox="0 0 24 24" width="30" height="30" fill="currentColor">
+                  <path d="M8 5.14v14l11-7-11-7z"/>
+                </svg>
+                <svg id="pause-icon" viewBox="0 0 24 24" width="28" height="28" fill="currentColor" style="display:none;">
+                  <rect x="6" y="5" width="4.5" height="14" rx="1.5"/>
+                  <rect x="13.5" y="5" width="4.5" height="14" rx="1.5"/>
+                </svg>
+              </button>
+
+              <button class="apple-skip-circle" id="btn-next-track" type="button" aria-label="Siguiente canción" style="display:none;">
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor">
+                  <path d="M6 18l9-6-9-6v12zM15.5 6v12H18V6z"/>
+                </svg>
+              </button>
+            </div>
           </div>
 
           <!-- LAS 3 ÚLTIMAS RADIOS ELEGIDAS -->
@@ -246,14 +267,23 @@
       <div class="remote-target-label">Sonando en iPad (Temuco)</div>
       <div class="remote-track-title" id="remote-track-title">Sincronizando...</div>
       <div class="remote-track-status" id="remote-track-status">Conectando con tu iPad</div>
-      <button class="remote-play-pill" id="remote-btn-play" type="button">
-        <span id="remote-play-label">Reproducir / Pausar</span>
-      </button>
+      <div class="remote-transport-row">
+        <button class="remote-skip-btn" id="remote-btn-prev" type="button" style="display:none;" title="Anterior">⏮</button>
+        <button class="remote-play-pill" id="remote-btn-play" type="button">
+          <span id="remote-play-label">Reproducir / Pausar</span>
+        </button>
+        <button class="remote-skip-btn" id="remote-btn-next" type="button" style="display:none;" title="Siguiente">⏭</button>
+      </div>
+      <button class="remote-shuffle-pill" id="remote-btn-shuffle" type="button" style="display:none;">🔀 Aleatorio: Desactivado</button>
+    </div>
+
+    <div class="remote-quick-sources">
+      <button class="apple-mini-pill drive" id="btn-remote-drive" type="button">📁 Mi Música (Google Drive) ›</button>
+      <button class="apple-mini-pill catalog" id="btn-remote-all-radios" type="button">📻 Radios (40) ›</button>
     </div>
 
     <div class="remote-section-row">
-      <span class="remote-section-title">Últimas 3 en iPad</span>
-      <button class="apple-mini-pill catalog" id="btn-remote-all-radios" type="button">Ver las 40 radios ›</button>
+      <span class="remote-section-title">Últimas 3 radios en iPad</span>
     </div>
     <div class="remote-recents-grid" id="remote-recents-grid">
       <!-- Rellenado dinámicamente -->
@@ -390,6 +420,64 @@
     </div>
   </div>
 
-  <script src="app.js?v=14"></script>
+  <!-- ==========================================
+       MODAL 4: MI MÚSICA · GOOGLE DRIVE
+       ========================================== -->
+  <div class="modal-backdrop" id="modal-drive" style="display:none;">
+    <div class="modal-card modal-radios-card modal-drive-card">
+      <div class="modal-header">
+        <h3>📁 Mi Música · Google Drive</h3>
+        <div class="drive-header-actions">
+          <button class="apple-mini-pill drive-gear" id="btn-drive-toggle-setup" type="button">⚙️ Configurar</button>
+          <button class="modal-close" data-close="modal-drive" type="button">✕</button>
+        </div>
+      </div>
+
+      <!-- PANEL DE CONFIGURACIÓN INICIAL (SE OCULTA AL CONECTAR) -->
+      <div class="drive-setup-box" id="drive-setup-box">
+        <div class="steps-box drive-steps">
+          <div class="step-item"><strong>1.</strong> En tu Google Drive crea una carpeta con tus <strong>.mp3 / .m4a</strong> (puedes crear subcarpetas adentro para separar Playlists). Haz clic derecho en la carpeta → <strong>Compartir</strong> → <strong>"Cualquier persona con el enlace" (Lector)</strong>.</div>
+          <div class="step-item"><strong>2.</strong> En <strong>console.cloud.google.com</strong> habilita <em>Google Drive API</em> y en <em>Credenciales</em> crea una <strong>Clave de API (API Key)</strong> gratuita.</div>
+          <div class="step-item"><strong>3.</strong> Pega ambos datos abajo (si lo haces desde el Control Remoto de tu celular o PC, se enviará solo al iPad):</div>
+        </div>
+
+        <div class="drive-inputs-grid">
+          <input type="text" id="input-drive-folder" class="drive-input" placeholder="Enlace o ID de tu carpeta de Google Drive..." autocomplete="off" spellcheck="false">
+          <input type="text" id="input-drive-apikey" class="drive-input" placeholder="Google Drive API Key (AIzaSy...)" autocomplete="off" spellcheck="false">
+        </div>
+
+        <div class="drive-setup-actions">
+          <button class="btn-apple-primary drive-save-btn" id="btn-drive-save" type="button">Conectar Carpeta de Google Drive</button>
+          <span class="drive-setup-msg" id="drive-setup-msg"></span>
+        </div>
+      </div>
+
+      <!-- BIBLIOTECA DE PLAYLISTS Y CANCIONES -->
+      <div class="drive-library-box" id="drive-library-box" style="display:none;">
+        <div class="radio-filter-bar" id="drive-playlists-bar">
+          <!-- Rellenado dinámicamente con Todas + Subcarpetas -->
+        </div>
+
+        <div class="drive-toolbar">
+          <div class="drive-toolbar-left">
+            <button class="btn-apple-primary drive-play-all-btn" id="btn-drive-play-all" type="button">▶ Reproducir lista</button>
+            <button class="btn-apple-secondary drive-shuffle-btn" id="btn-drive-shuffle" type="button">🔀 Aleatorio: OFF</button>
+          </div>
+          <div class="drive-toolbar-right">
+            <span class="drive-count-label" id="drive-count-label">0 canciones</span>
+            <button class="btn-apple-secondary drive-rescan-btn" id="btn-drive-rescan" type="button" title="Volver a buscar archivos en Google Drive">🔄 Actualizar</button>
+          </div>
+        </div>
+
+        <div class="modal-body drive-tracks-scroll">
+          <div class="drive-tracks-list" id="drive-tracks-list">
+            <!-- Rellenado dinámicamente con las canciones -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js?v=16"></script>
 </body>
 </html>

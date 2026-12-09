@@ -729,6 +729,46 @@
   let audioUnlocked = false;
   let lastStatusText = 'En pausa · Toca Play';
 
+  // Estado compartido de modo de audio: 'radio' o 'drive'
+  let audioMode = 'radio';
+  const elMusicDot = document.getElementById('music-widget-dot');
+  const elMusicLabel = document.getElementById('music-widget-label');
+  const btnPrevTrack = document.getElementById('btn-prev-track');
+  const btnNextTrack = document.getElementById('btn-next-track');
+
+  let driveConfig = { folderId: '', apiKey: '' };
+  let drivePlaylists = [];
+  let driveTracks = [];
+  let driveTracksMap = {};
+  let activeDrivePlaylistId = 'all';
+  let driveQueue = [];
+  let driveQueueIndex = 0;
+  let currentDriveTrack = null;
+  let driveShuffle = localStorage.getItem('smartwall_drive_shuffle') === 'true';
+  let driveTriedFallback = false;
+
+  function setAudioModeUI(mode) {
+    audioMode = mode === 'drive' ? 'drive' : 'radio';
+    if (audioMode === 'drive') {
+      if (elMusicLabel) elMusicLabel.textContent = 'Mi Música · Drive';
+      if (elMusicDot) {
+        elMusicDot.style.background = '#30d158';
+        elMusicDot.style.boxShadow = '0 0 9px rgba(48, 209, 88, 0.8)';
+      }
+      if (btnPrevTrack) btnPrevTrack.style.display = 'flex';
+      if (btnNextTrack) btnNextTrack.style.display = 'flex';
+    } else {
+      if (elMusicLabel) elMusicLabel.textContent = 'Radio en Vivo';
+      if (elMusicDot) {
+        elMusicDot.style.background = '#ff375f';
+        elMusicDot.style.boxShadow = '0 0 9px rgba(255, 55, 95, 0.75)';
+      }
+      if (btnPrevTrack) btnPrevTrack.style.display = 'none';
+      if (btnNextTrack) btnNextTrack.style.display = 'none';
+    }
+    renderRecentRadios();
+  }
+
   function pushRecentRadio(id) {
     if (!STATIONS_MAP[id]) return;
     const next = [id];
@@ -750,7 +790,7 @@
     for (let i = 0; i < recentIds.length; i++) {
       const st = STATIONS_MAP[recentIds[i]];
       if (!st) continue;
-      const activeCls = st.id === currentStationId ? ' active' : '';
+      const activeCls = (audioMode === 'radio' && st.id === currentStationId) ? ' active' : '';
       html += '<button class="recent-radio-tile' + activeCls + '" data-id="' + st.id + '" type="button">' +
         '<div class="mini-top-row">' +
           '<span class="mini-badge" style="background:' + st.color + ';">' + st.mono + '</span>' +
@@ -785,6 +825,7 @@
 
     currentStationId = st.id;
     currentStation = st;
+    setAudioModeUI('radio');
 
     trackTitle.textContent = st.name;
     trackArtist.textContent = st.dial + ' · ' + st.sub;
@@ -819,7 +860,15 @@
 
   document.addEventListener('touchstart', function(e) {
     if (isRemoteMode) return;
-    if (e.target && (e.target.closest('#btn-play-pause') || e.target.closest('.recent-radio-tile') || e.target.closest('.catalog-station-card'))) {
+    if (e.target && (
+      e.target.closest('#btn-play-pause') ||
+      e.target.closest('#btn-prev-track') ||
+      e.target.closest('#btn-next-track') ||
+      e.target.closest('.recent-radio-tile') ||
+      e.target.closest('.catalog-station-card') ||
+      e.target.closest('.drive-track-row') ||
+      e.target.closest('#btn-drive-play-all')
+    )) {
       return;
     }
     unlockAudioSilently();
@@ -891,17 +940,72 @@
     publishState();
   }
 
+  function pauseDriveStream() {
+    radioAudio.pause();
+    setPlayingState(false, 'En pausa · Mi Música');
+    publishState();
+  }
+
+  function resumeOrStartAudio(fromRemote) {
+    if (audioMode === 'drive') {
+      if (!fromRemote) audioUnlocked = true;
+      const currentSrc = radioAudio.getAttribute('src') || '';
+      if (currentDriveTrack && currentSrc.indexOf('http') === 0) {
+        const p = radioAudio.play();
+        if (p !== undefined) {
+          p.then(function() {
+            audioUnlocked = true;
+            setPlayingState(true, driveShuffle ? '● DRIVE · ALEATORIO' : '● MI MÚSICA · DRIVE');
+            publishState();
+          }).catch(function() {
+            startDriveTrackStream(currentDriveTrack, fromRemote);
+          });
+        } else {
+          setPlayingState(true, driveShuffle ? '● DRIVE · ALEATORIO' : '● MI MÚSICA · DRIVE');
+          publishState();
+        }
+      } else if (currentDriveTrack) {
+        startDriveTrackStream(currentDriveTrack, fromRemote);
+      } else if (driveTracks.length > 0) {
+        playDrivePlaylist('all', driveShuffle, fromRemote);
+      }
+      return;
+    }
+    startStream(fromRemote);
+  }
+
   btnPlayPause.addEventListener('click', function() {
     if (isPlaying) {
-      stopStream();
+      if (audioMode === 'drive') {
+        pauseDriveStream();
+      } else {
+        stopStream();
+      }
     } else {
-      startStream(false);
+      resumeOrStartAudio(false);
     }
   });
 
+  if (btnPrevTrack) {
+    btnPrevTrack.addEventListener('click', function() {
+      audioUnlocked = true;
+      playPrevDriveTrack(false);
+    });
+  }
+
+  if (btnNextTrack) {
+    btnNextTrack.addEventListener('click', function() {
+      audioUnlocked = true;
+      playNextDriveTrack(false);
+    });
+  }
+
   radioAudio.addEventListener('playing', function() {
-    if (!isPlaying || lastStatusText !== '● EN VIVO') {
-      setPlayingState(true, '● EN VIVO');
+    const liveLabel = audioMode === 'drive'
+      ? (driveShuffle ? '● DRIVE · ALEATORIO' : '● MI MÚSICA · DRIVE')
+      : '● EN VIVO';
+    if (!isPlaying || lastStatusText !== liveLabel) {
+      setPlayingState(true, liveLabel);
       publishState();
     }
   });
@@ -913,8 +1017,36 @@
     }
   });
 
+  radioAudio.addEventListener('ended', function() {
+    if (audioMode === 'drive') {
+      playNextDriveTrack(true);
+    }
+  });
+
   radioAudio.addEventListener('error', function() {
-    if (radioAudio.getAttribute('src') && radioAudio.getAttribute('src').indexOf('http') === 0) {
+    const currentSrc = radioAudio.getAttribute('src') || '';
+    if (currentSrc.indexOf('http') === 0) {
+      if (audioMode === 'drive' && currentDriveTrack && !driveTriedFallback) {
+        driveTriedFallback = true;
+        radioAudio.src = 'https://docs.google.com/uc?export=download&id=' + encodeURIComponent(currentDriveTrack.id);
+        radioAudio.load();
+        const p = radioAudio.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(function() {
+            setPlayingState(false, 'No disponible · Saltando...');
+            publishState();
+          });
+        }
+        return;
+      }
+      if (audioMode === 'drive' && driveQueue.length > 1) {
+        setPlayingState(false, 'Saltando pista no compatible...');
+        publishState();
+        setTimeout(function() {
+          if (audioMode === 'drive') playNextDriveTrack(true);
+        }, 1400);
+        return;
+      }
       setPlayingState(false, 'Stream no disponible');
       publishState();
     }
@@ -989,6 +1121,632 @@
     renderRadioCatalog(activeCategory);
     modalRadios.style.display = 'flex';
   });
+
+  // ==========================================
+  // 5B. MI MÚSICA · GOOGLE DRIVE (PLAYLISTS & MP3)
+  // ==========================================
+  const modalDrive = document.getElementById('modal-drive');
+  const elDriveSetupBox = document.getElementById('drive-setup-box');
+  const elDriveLibraryBox = document.getElementById('drive-library-box');
+  const inputDriveFolder = document.getElementById('input-drive-folder');
+  const inputDriveApiKey = document.getElementById('input-drive-apikey');
+  const btnDriveSave = document.getElementById('btn-drive-save');
+  const btnDriveToggleSetup = document.getElementById('btn-drive-toggle-setup');
+  const elDriveSetupMsg = document.getElementById('drive-setup-msg');
+  const elDrivePlaylistsBar = document.getElementById('drive-playlists-bar');
+  const elDriveTracksList = document.getElementById('drive-tracks-list');
+  const elDriveCountLabel = document.getElementById('drive-count-label');
+  const btnDrivePlayAll = document.getElementById('btn-drive-play-all');
+  const btnDriveShuffle = document.getElementById('btn-drive-shuffle');
+  const btnDriveRescan = document.getElementById('btn-drive-rescan');
+
+  function extractDriveFolderId(raw) {
+    const str = String(raw || '').trim();
+    if (!str) return '';
+    const mFolder = str.match(/\/folders\/([a-zA-Z0-9_-]{10,})/);
+    if (mFolder && mFolder[1]) return mFolder[1];
+    const mId = str.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+    if (mId && mId[1]) return mId[1];
+    if (/^[a-zA-Z0-9_-]{10,}$/.test(str)) return str;
+    return '';
+  }
+
+  function isAudioDriveFile(file) {
+    if (!file || !file.name) return false;
+    const mime = String(file.mimeType || '').toLowerCase();
+    const name = String(file.name || '').toLowerCase();
+    if (mime === 'application/vnd.google-apps.folder') return false;
+    if (mime.indexOf('audio/') === 0) return true;
+    return /\.(mp3|m4a|aac|wav)$/i.test(name);
+  }
+
+  function cleanTrackTitle(filename) {
+    return String(filename || '').replace(/\.(mp3|m4a|aac|wav)$/i, '').trim();
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function rebuildDriveTracksMap() {
+    driveTracksMap = {};
+    for (let i = 0; i < driveTracks.length; i++) {
+      driveTracksMap[driveTracks[i].id] = driveTracks[i];
+    }
+  }
+
+  function loadSavedDriveState() {
+    try {
+      const cfg = JSON.parse(localStorage.getItem('smartwall_drive_config') || 'null');
+      if (cfg && cfg.folderId && cfg.apiKey) {
+        driveConfig = { folderId: cfg.folderId, apiKey: cfg.apiKey };
+        if (inputDriveFolder) inputDriveFolder.value = cfg.folderId;
+        if (inputDriveApiKey) inputDriveApiKey.value = cfg.apiKey;
+      }
+      const cache = JSON.parse(localStorage.getItem('smartwall_drive_cache') || 'null');
+      if (cache && Array.isArray(cache.tracks) && cache.tracks.length > 0) {
+        drivePlaylists = Array.isArray(cache.playlists) ? cache.playlists : [{ id: 'all', name: 'Todas' }];
+        driveTracks = cache.tracks;
+        rebuildDriveTracksMap();
+      }
+    } catch (e) {}
+  }
+
+  loadSavedDriveState();
+
+  function updateShuffleButtonsUI() {
+    if (btnDriveShuffle) {
+      btnDriveShuffle.textContent = driveShuffle ? '🔀 Aleatorio: ON' : '🔀 Aleatorio: OFF';
+      if (driveShuffle) {
+        btnDriveShuffle.classList.add('active');
+      } else {
+        btnDriveShuffle.classList.remove('active');
+      }
+    }
+    const elRemoteShuffle = document.getElementById('remote-btn-shuffle');
+    if (elRemoteShuffle) {
+      elRemoteShuffle.textContent = driveShuffle ? '🔀 Aleatorio: Activado' : '🔀 Aleatorio: Desactivado';
+      if (driveShuffle) {
+        elRemoteShuffle.classList.add('active');
+      } else {
+        elRemoteShuffle.classList.remove('active');
+      }
+    }
+  }
+
+  updateShuffleButtonsUI();
+
+  function fetchDriveChildren(folderId, apiKey) {
+    const q = "'" + folderId + "' in parents and trashed = false";
+    const url = 'https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent(q) +
+      '&fields=files(id,name,mimeType)&pageSize=1000&orderBy=name&key=' + encodeURIComponent(apiKey);
+
+    return fetch(url).then(function(res) {
+      return res.json().then(function(data) {
+        if (!res.ok || (data && data.error)) {
+          const reason = (data && data.error && data.error.message) ? data.error.message : ('HTTP ' + res.status);
+          throw new Error(reason);
+        }
+        return (data && Array.isArray(data.files)) ? data.files : [];
+      });
+    });
+  }
+
+  function scanGoogleDriveLibrary(folderId, apiKey, onComplete) {
+    if (!folderId || !apiKey) {
+      if (onComplete) onComplete(new Error('Falta carpeta o API Key'));
+      return;
+    }
+
+    if (elDriveSetupMsg) {
+      elDriveSetupMsg.textContent = 'Escaneando carpetas y canciones en Google Drive...';
+      elDriveSetupMsg.style.color = '#64d2ff';
+    }
+
+    fetchDriveChildren(folderId, apiKey)
+      .then(function(items) {
+        const rootAudios = [];
+        const subfolders = [];
+
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          if (it.mimeType === 'application/vnd.google-apps.folder') {
+            if (subfolders.length < 20) subfolders.push(it);
+          } else if (isAudioDriveFile(it)) {
+            rootAudios.push(it);
+          }
+        }
+
+        const subPromises = subfolders.map(function(folder) {
+          return fetchDriveChildren(folder.id, apiKey)
+            .then(function(subItems) {
+              return {
+                folder: folder,
+                audios: subItems.filter(isAudioDriveFile)
+              };
+            })
+            .catch(function() {
+              return { folder: folder, audios: [] };
+            });
+        });
+
+        return Promise.all(subPromises).then(function(subResults) {
+          const playlists = [{ id: 'all', name: 'Todas' }];
+          const allTracks = [];
+
+          if (rootAudios.length > 0) {
+            const rootPlName = subfolders.length > 0 ? 'Carpeta Principal' : 'Mi Música';
+            if (subfolders.length > 0) {
+              playlists.push({ id: 'root', name: 'Principal' });
+            }
+            for (let r = 0; r < rootAudios.length; r++) {
+              allTracks.push({
+                id: rootAudios[r].id,
+                title: cleanTrackTitle(rootAudios[r].name),
+                playlistId: subfolders.length > 0 ? 'root' : 'all',
+                playlistName: rootPlName
+              });
+            }
+          }
+
+          for (let s = 0; s < subResults.length; s++) {
+            const res = subResults[s];
+            if (res.audios.length > 0) {
+              playlists.push({ id: res.folder.id, name: res.folder.name });
+              for (let a = 0; a < res.audios.length; a++) {
+                allTracks.push({
+                  id: res.audios[a].id,
+                  title: cleanTrackTitle(res.audios[a].name),
+                  playlistId: res.folder.id,
+                  playlistName: res.folder.name
+                });
+              }
+            }
+          }
+
+          driveConfig = { folderId: folderId, apiKey: apiKey };
+          drivePlaylists = playlists;
+          driveTracks = allTracks;
+          rebuildDriveTracksMap();
+
+          localStorage.setItem('smartwall_drive_config', JSON.stringify(driveConfig));
+          localStorage.setItem('smartwall_drive_cache', JSON.stringify({
+            playlists: drivePlaylists,
+            tracks: driveTracks
+          }));
+
+          if (activeDrivePlaylistId !== 'all') {
+            const stillExists = drivePlaylists.some(function(p) { return p.id === activeDrivePlaylistId; });
+            if (!stillExists) activeDrivePlaylistId = 'all';
+          }
+
+          if (elDriveSetupMsg) {
+            if (allTracks.length > 0) {
+              elDriveSetupMsg.textContent = '✓ ' + allTracks.length + ' canciones cargadas';
+              elDriveSetupMsg.style.color = '#30d158';
+            } else {
+              elDriveSetupMsg.textContent = 'Carpeta conectada, pero no se encontraron archivos .mp3 o .m4a públicos.';
+              elDriveSetupMsg.style.color = '#ffd60a';
+            }
+          }
+
+          renderDriveModalUI(allTracks.length === 0);
+          if (onComplete) onComplete(null, allTracks);
+        });
+      })
+      .catch(function(err) {
+        console.error('Drive scan error:', err);
+        if (elDriveSetupMsg) {
+          elDriveSetupMsg.textContent = 'Error: Verifica que la carpeta sea pública y la API Key tenga Google Drive API activa (' + err.message + ')';
+          elDriveSetupMsg.style.color = '#ff453a';
+        }
+        if (onComplete) onComplete(err);
+      });
+  }
+
+  function getTracksForPlaylist(playlistId) {
+    if (!playlistId || playlistId === 'all') return driveTracks.slice();
+    return driveTracks.filter(function(t) { return t.playlistId === playlistId; });
+  }
+
+  function shuffleArray(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  }
+
+  function buildDriveQueue(playlistId, startTrackId, useShuffle) {
+    const base = getTracksForPlaylist(playlistId);
+    if (base.length === 0) {
+      driveQueue = [];
+      driveQueueIndex = 0;
+      return;
+    }
+
+    if (useShuffle) {
+      if (startTrackId) {
+        const first = base.filter(function(t) { return t.id === startTrackId; });
+        const rest = shuffleArray(base.filter(function(t) { return t.id !== startTrackId; }));
+        driveQueue = first.concat(rest);
+        driveQueueIndex = 0;
+      } else {
+        driveQueue = shuffleArray(base);
+        driveQueueIndex = 0;
+      }
+    } else {
+      driveQueue = base;
+      let idx = 0;
+      if (startTrackId) {
+        for (let i = 0; i < driveQueue.length; i++) {
+          if (driveQueue[i].id === startTrackId) {
+            idx = i;
+            break;
+          }
+        }
+      }
+      driveQueueIndex = idx;
+    }
+  }
+
+  function getDriveSubtitle() {
+    if (!currentDriveTrack) return 'Google Drive';
+    const folderLabel = currentDriveTrack.playlistName || 'Mi Música';
+    const pos = driveQueue.length > 0 ? (' · ' + (driveQueueIndex + 1) + ' de ' + driveQueue.length) : '';
+    return '📁 ' + folderLabel + pos;
+  }
+
+  function startDriveTrackStream(track, fromRemote) {
+    if (!track || !driveConfig.apiKey) return;
+    if (!fromRemote) {
+      audioUnlocked = true;
+    }
+
+    currentDriveTrack = track;
+    driveTriedFallback = false;
+    setAudioModeUI('drive');
+
+    trackTitle.textContent = track.title;
+    trackArtist.textContent = getDriveSubtitle();
+    if (artworkMonogram) artworkMonogram.textContent = '🎵';
+    if (artworkSquircle) {
+      artworkSquircle.style.background = 'linear-gradient(135deg, #1db954 0%, #0a84ff 125%)';
+    }
+
+    lastStatusText = 'Cargando canción...';
+    streamStatus.textContent = lastStatusText;
+    streamStatus.style.color = '#64d2ff';
+    renderDriveTracksList();
+    publishState();
+
+    const streamUrl = 'https://www.googleapis.com/drive/v3/files/' +
+      encodeURIComponent(track.id) +
+      '?alt=media&key=' + encodeURIComponent(driveConfig.apiKey);
+
+    radioAudio.src = streamUrl;
+    radioAudio.load();
+    const playPromise = radioAudio.play();
+    if (playPromise !== undefined) {
+      playPromise.then(function() {
+        audioUnlocked = true;
+        setPlayingState(true, driveShuffle ? '● DRIVE · ALEATORIO' : '● MI MÚSICA · DRIVE');
+        publishState();
+      }).catch(function(err) {
+        console.error('Error Drive audio:', err);
+        const msg = String(err || '');
+        const isAutoplayBlock = (err && err.name === 'NotAllowedError') ||
+          msg.indexOf('not allowed') !== -1 ||
+          msg.indexOf('gesture') !== -1;
+
+        if (fromRemote && isAutoplayBlock) {
+          setPlayingState(false, 'Toca la pantalla del iPad 1 vez');
+        } else {
+          setPlayingState(false, 'Error · Toca Play');
+        }
+        publishState();
+      });
+    } else {
+      setPlayingState(true, driveShuffle ? '● DRIVE · ALEATORIO' : '● MI MÚSICA · DRIVE');
+      publishState();
+    }
+  }
+
+  function playDriveTrackById(trackId, playlistId, fallbackMeta, fromRemote) {
+    const targetPl = playlistId || activeDrivePlaylistId || 'all';
+    activeDrivePlaylistId = targetPl;
+    let track = driveTracksMap[trackId];
+
+    if (!track && fallbackMeta && fallbackMeta.trackTitle) {
+      track = {
+        id: trackId,
+        title: fallbackMeta.trackTitle,
+        playlistId: targetPl,
+        playlistName: fallbackMeta.playlistName || 'Google Drive'
+      };
+      driveTracks.push(track);
+      driveTracksMap[trackId] = track;
+      // Refrescar catálogo completo en segundo plano
+      if (driveConfig.folderId && driveConfig.apiKey) {
+        scanGoogleDriveLibrary(driveConfig.folderId, driveConfig.apiKey);
+      }
+    }
+
+    if (!track) {
+      if (driveConfig.folderId && driveConfig.apiKey) {
+        scanGoogleDriveLibrary(driveConfig.folderId, driveConfig.apiKey, function(err) {
+          if (!err && driveTracksMap[trackId]) {
+            buildDriveQueue(targetPl, trackId, driveShuffle);
+            startDriveTrackStream(driveTracksMap[trackId], fromRemote);
+          }
+        });
+      }
+      return;
+    }
+
+    buildDriveQueue(targetPl, track.id, driveShuffle);
+    startDriveTrackStream(track, fromRemote);
+  }
+
+  function playDrivePlaylist(playlistId, forceShuffle, fromRemote) {
+    if (typeof forceShuffle === 'boolean') {
+      driveShuffle = forceShuffle;
+      localStorage.setItem('smartwall_drive_shuffle', driveShuffle ? 'true' : 'false');
+      updateShuffleButtonsUI();
+    }
+    activeDrivePlaylistId = playlistId || 'all';
+    buildDriveQueue(activeDrivePlaylistId, null, driveShuffle);
+    if (driveQueue.length === 0) return;
+    startDriveTrackStream(driveQueue[0], fromRemote);
+  }
+
+  function playNextDriveTrack(fromRemote) {
+    if (driveQueue.length === 0 && driveTracks.length > 0) {
+      buildDriveQueue(activeDrivePlaylistId, null, driveShuffle);
+    }
+    if (driveQueue.length === 0) return;
+    driveQueueIndex = (driveQueueIndex + 1) % driveQueue.length;
+    startDriveTrackStream(driveQueue[driveQueueIndex], fromRemote);
+  }
+
+  function playPrevDriveTrack(fromRemote) {
+    if (driveQueue.length === 0 && driveTracks.length > 0) {
+      buildDriveQueue(activeDrivePlaylistId, null, driveShuffle);
+    }
+    if (driveQueue.length === 0) return;
+    if (radioAudio.currentTime && radioAudio.currentTime > 4) {
+      radioAudio.currentTime = 0;
+      return;
+    }
+    driveQueueIndex = (driveQueueIndex - 1 + driveQueue.length) % driveQueue.length;
+    startDriveTrackStream(driveQueue[driveQueueIndex], fromRemote);
+  }
+
+  function toggleDriveShuffleState() {
+    driveShuffle = !driveShuffle;
+    localStorage.setItem('smartwall_drive_shuffle', driveShuffle ? 'true' : 'false');
+    updateShuffleButtonsUI();
+    if (currentDriveTrack) {
+      buildDriveQueue(activeDrivePlaylistId, currentDriveTrack.id, driveShuffle);
+      trackArtist.textContent = getDriveSubtitle();
+      if (isPlaying && audioMode === 'drive') {
+        setPlayingState(true, driveShuffle ? '● DRIVE · ALEATORIO' : '● MI MÚSICA · DRIVE');
+      }
+    }
+    publishState();
+  }
+
+  function renderDrivePlaylistsBar() {
+    if (!elDrivePlaylistsBar) return;
+    let html = '';
+    for (let i = 0; i < drivePlaylists.length; i++) {
+      const pl = drivePlaylists[i];
+      const count = pl.id === 'all' ? driveTracks.length : getTracksForPlaylist(pl.id).length;
+      const activeCls = pl.id === activeDrivePlaylistId ? ' active' : '';
+      const icon = pl.id === 'all' ? '🎵 ' : '📁 ';
+      html += '<button class="filter-pill' + activeCls + '" data-pl="' + escapeHtml(pl.id) + '" type="button">' +
+        icon + escapeHtml(pl.name) + ' (' + count + ')' +
+      '</button>';
+    }
+    elDrivePlaylistsBar.innerHTML = html;
+
+    elDrivePlaylistsBar.querySelectorAll('.filter-pill').forEach(function(pill) {
+      pill.addEventListener('click', function() {
+        activeDrivePlaylistId = pill.getAttribute('data-pl') || 'all';
+        renderDrivePlaylistsBar();
+        renderDriveTracksList();
+      });
+    });
+  }
+
+  function renderDriveTracksList() {
+    if (!elDriveTracksList) return;
+    const list = getTracksForPlaylist(activeDrivePlaylistId);
+    if (elDriveCountLabel) {
+      elDriveCountLabel.textContent = list.length + (list.length === 1 ? ' canción' : ' canciones');
+    }
+
+    if (list.length === 0) {
+      elDriveTracksList.innerHTML = '<div class="drive-empty-state">No hay archivos .mp3 o .m4a en esta carpeta. Sube canciones a tu Google Drive y toca "Actualizar".</div>';
+      return;
+    }
+
+    let html = '';
+    for (let i = 0; i < list.length; i++) {
+      const tr = list[i];
+      const isAct = (currentDriveTrack && currentDriveTrack.id === tr.id) ? ' active' : '';
+      html += '<button class="drive-track-row' + isAct + '" data-track-id="' + escapeHtml(tr.id) + '" type="button">' +
+        '<span class="drive-track-num">' + (isAct ? '▶' : (i + 1)) + '</span>' +
+        '<div class="drive-track-meta">' +
+          '<div class="drive-track-name">' + escapeHtml(tr.title) + '</div>' +
+          '<div class="drive-track-folder">📁 ' + escapeHtml(tr.playlistName) + '</div>' +
+        '</div>' +
+      '</button>';
+    }
+    elDriveTracksList.innerHTML = html;
+
+    elDriveTracksList.querySelectorAll('.drive-track-row').forEach(function(row) {
+      row.addEventListener('click', function() {
+        const tid = row.getAttribute('data-track-id');
+        const tr = driveTracksMap[tid];
+        modalDrive.style.display = 'none';
+
+        if (isRemoteMode) {
+          if (tr) {
+            elRemoteTrackTitle.textContent = tr.title;
+            elRemoteTrackStatus.textContent = 'Reproduciendo desde Google Drive en el iPad...';
+            elRemoteTrackStatus.style.color = '#64d2ff';
+          }
+          sendSyncPayload({
+            type: 'cmd',
+            action: 'play_drive_track',
+            trackId: tid,
+            playlistId: activeDrivePlaylistId,
+            trackTitle: tr ? tr.title : '',
+            playlistName: tr ? tr.playlistName : ''
+          });
+        } else {
+          playDriveTrackById(tid, activeDrivePlaylistId, null, false);
+        }
+      });
+    });
+  }
+
+  function renderDriveModalUI(forceShowSetup) {
+    const hasConfig = Boolean(driveConfig.folderId && driveConfig.apiKey);
+    if (!hasConfig || forceShowSetup) {
+      elDriveSetupBox.style.display = 'block';
+    } else {
+      elDriveSetupBox.style.display = 'none';
+    }
+
+    if (hasConfig) {
+      elDriveLibraryBox.style.display = 'flex';
+      renderDrivePlaylistsBar();
+      renderDriveTracksList();
+    } else {
+      elDriveLibraryBox.style.display = 'none';
+    }
+  }
+
+  function openDriveModal() {
+    if (inputDriveFolder && driveConfig.folderId && !inputDriveFolder.value) {
+      inputDriveFolder.value = driveConfig.folderId;
+    }
+    if (inputDriveApiKey && driveConfig.apiKey && !inputDriveApiKey.value) {
+      inputDriveApiKey.value = driveConfig.apiKey;
+    }
+    updateShuffleButtonsUI();
+    const hasConfig = Boolean(driveConfig.folderId && driveConfig.apiKey);
+    renderDriveModalUI(!hasConfig);
+    modalDrive.style.display = 'flex';
+
+    if (hasConfig && driveTracks.length === 0) {
+      scanGoogleDriveLibrary(driveConfig.folderId, driveConfig.apiKey);
+    }
+  }
+
+  const btnDriveMusic = document.getElementById('btn-drive-music');
+  if (btnDriveMusic) {
+    btnDriveMusic.addEventListener('click', openDriveModal);
+  }
+
+  const btnRemoteDrive = document.getElementById('btn-remote-drive');
+  if (btnRemoteDrive) {
+    btnRemoteDrive.addEventListener('click', openDriveModal);
+  }
+
+  if (btnDriveToggleSetup) {
+    btnDriveToggleSetup.addEventListener('click', function() {
+      const isHidden = elDriveSetupBox.style.display === 'none';
+      elDriveSetupBox.style.display = isHidden ? 'block' : 'none';
+    });
+  }
+
+  if (btnDriveSave) {
+    btnDriveSave.addEventListener('click', function() {
+      const folderId = extractDriveFolderId(inputDriveFolder.value);
+      const apiKey = String(inputDriveApiKey.value || '').trim();
+
+      if (!folderId) {
+        elDriveSetupMsg.textContent = 'Pega un enlace o ID de carpeta de Google Drive válido.';
+        elDriveSetupMsg.style.color = '#ff453a';
+        return;
+      }
+      if (!apiKey || apiKey.length < 15) {
+        elDriveSetupMsg.textContent = 'Pega tu Google Drive API Key válida (empieza con AIza...).';
+        elDriveSetupMsg.style.color = '#ff453a';
+        return;
+      }
+
+      scanGoogleDriveLibrary(folderId, apiKey, function(err) {
+        if (!err && isRemoteMode) {
+          sendSyncPayload({
+            type: 'cmd',
+            action: 'set_drive_config',
+            folderId: folderId,
+            apiKey: apiKey
+          });
+        } else if (!err && !isRemoteMode) {
+          publishState();
+        }
+      });
+    });
+  }
+
+  if (btnDriveRescan) {
+    btnDriveRescan.addEventListener('click', function() {
+      if (driveConfig.folderId && driveConfig.apiKey) {
+        elDriveSetupBox.style.display = 'block';
+        scanGoogleDriveLibrary(driveConfig.folderId, driveConfig.apiKey, function(err) {
+          if (!err) {
+            setTimeout(function() { elDriveSetupBox.style.display = 'none'; }, 1200);
+          }
+        });
+        if (isRemoteMode) {
+          sendSyncPayload({ type: 'cmd', action: 'rescan_drive' });
+        }
+      }
+    });
+  }
+
+  if (btnDrivePlayAll) {
+    btnDrivePlayAll.addEventListener('click', function() {
+      if (getTracksForPlaylist(activeDrivePlaylistId).length === 0) return;
+      modalDrive.style.display = 'none';
+      if (isRemoteMode) {
+        elRemoteTrackStatus.textContent = 'Iniciando playlist en el iPad...';
+        elRemoteTrackStatus.style.color = '#64d2ff';
+        sendSyncPayload({
+          type: 'cmd',
+          action: 'play_drive_playlist',
+          playlistId: activeDrivePlaylistId,
+          shuffle: driveShuffle
+        });
+      } else {
+        playDrivePlaylist(activeDrivePlaylistId, driveShuffle, false);
+      }
+    });
+  }
+
+  if (btnDriveShuffle) {
+    btnDriveShuffle.addEventListener('click', function() {
+      if (isRemoteMode) {
+        driveShuffle = !driveShuffle;
+        updateShuffleButtonsUI();
+        sendSyncPayload({ type: 'cmd', action: 'drive_toggle_shuffle' });
+      } else {
+        toggleDriveShuffleState();
+      }
+    });
+  }
 
   // ==========================================
   // 6. HOGAR INTELIGENTE (APPLE HOME)
@@ -1076,11 +1834,17 @@
 
   function publishState() {
     if (isRemoteMode) return;
+    const isDrive = audioMode === 'drive' && Boolean(currentDriveTrack);
     sendSyncPayload({
       type: 'state',
+      audioMode: audioMode,
       stationId: currentStationId,
-      stationName: currentStation.name,
-      stationSub: currentStation.dial + ' · ' + currentStation.sub,
+      stationName: isDrive ? currentDriveTrack.title : currentStation.name,
+      stationSub: isDrive ? getDriveSubtitle() : (currentStation.dial + ' · ' + currentStation.sub),
+      driveTrackId: currentDriveTrack ? currentDriveTrack.id : '',
+      drivePlaylistId: activeDrivePlaylistId,
+      driveShuffle: driveShuffle,
+      hasDriveConfig: Boolean(driveConfig.folderId && driveConfig.apiKey),
       recentIds: recentIds,
       isPlaying: isPlaying,
       status: lastStatusText,
@@ -1093,20 +1857,57 @@
 
     if (msg.action === 'get_state') {
       publishState();
+    } else if (msg.action === 'get_drive_config') {
+      if (driveConfig.folderId && driveConfig.apiKey) {
+        sendSyncPayload({
+          type: 'drive_config',
+          folderId: driveConfig.folderId,
+          apiKey: driveConfig.apiKey
+        });
+      }
+    } else if (msg.action === 'set_drive_config' && msg.folderId && msg.apiKey) {
+      scanGoogleDriveLibrary(msg.folderId, msg.apiKey, function() {
+        publishState();
+      });
+    } else if (msg.action === 'rescan_drive') {
+      if (driveConfig.folderId && driveConfig.apiKey) {
+        scanGoogleDriveLibrary(driveConfig.folderId, driveConfig.apiKey);
+      }
+    } else if (msg.action === 'play_drive_track' && msg.trackId) {
+      playDriveTrackById(msg.trackId, msg.playlistId || 'all', {
+        trackTitle: msg.trackTitle,
+        playlistName: msg.playlistName
+      }, true);
+    } else if (msg.action === 'play_drive_playlist') {
+      playDrivePlaylist(msg.playlistId || 'all', typeof msg.shuffle === 'boolean' ? msg.shuffle : driveShuffle, true);
+    } else if (msg.action === 'drive_next') {
+      playNextDriveTrack(true);
+    } else if (msg.action === 'drive_prev') {
+      playPrevDriveTrack(true);
+    } else if (msg.action === 'drive_toggle_shuffle') {
+      toggleDriveShuffleState();
     } else if (msg.action === 'play_station' && msg.stationId) {
       if (selectStationById(msg.stationId, true)) {
         startStream(true);
       }
     } else if (msg.action === 'toggle_play') {
       if (isPlaying) {
-        stopStream();
+        if (audioMode === 'drive') {
+          pauseDriveStream();
+        } else {
+          stopStream();
+        }
       } else {
-        startStream(true);
+        resumeOrStartAudio(true);
       }
     } else if (msg.action === 'play') {
-      startStream(true);
+      resumeOrStartAudio(true);
     } else if (msg.action === 'pause') {
-      stopStream();
+      if (audioMode === 'drive') {
+        pauseDriveStream();
+      } else {
+        stopStream();
+      }
     } else if (msg.action === 'toggle_device' && msg.deviceId) {
       const currentMap = getDevicesStateMap();
       setDeviceState(msg.deviceId, !currentMap[msg.deviceId]);
@@ -1157,8 +1958,29 @@
     });
   }
 
+  const elRemotePrevBtn = document.getElementById('remote-btn-prev');
+  const elRemoteNextBtn = document.getElementById('remote-btn-next');
+  const elRemoteShuffleBtn = document.getElementById('remote-btn-shuffle');
+
   function applyStateToRemoteUI(state) {
     if (!state) return;
+    const isDrive = state.audioMode === 'drive';
+
+    if (elRemotePrevBtn) elRemotePrevBtn.style.display = isDrive ? 'inline-block' : 'none';
+    if (elRemoteNextBtn) elRemoteNextBtn.style.display = isDrive ? 'inline-block' : 'none';
+    if (elRemoteShuffleBtn) elRemoteShuffleBtn.style.display = isDrive ? 'block' : 'none';
+
+    if (typeof state.driveShuffle === 'boolean') {
+      driveShuffle = state.driveShuffle;
+      updateShuffleButtonsUI();
+    }
+    if (state.driveTrackId && driveTracksMap[state.driveTrackId]) {
+      currentDriveTrack = driveTracksMap[state.driveTrackId];
+    }
+    if (state.hasDriveConfig && (!driveConfig.folderId || !driveConfig.apiKey)) {
+      sendSyncPayload({ type: 'cmd', action: 'get_drive_config' });
+    }
+
     if (state.stationId && STATIONS_MAP[state.stationId]) {
       currentStationId = state.stationId;
     }
@@ -1180,7 +2002,7 @@
       elRemotePlayLabel.textContent = 'Reproducir en iPad';
     }
 
-    renderRemoteRecents(recentIds, currentStationId);
+    renderRemoteRecents(recentIds, isDrive ? '' : currentStationId);
 
     if (state.devices) {
       remoteDeviceTiles.forEach(function(tile) {
@@ -1232,6 +2054,12 @@
           handleIncomingCommand(msg);
         } else if (isRemoteMode && msg.type === 'state') {
           applyStateToRemoteUI(msg);
+        } else if (isRemoteMode && msg.type === 'drive_config' && msg.folderId && msg.apiKey) {
+          if (driveConfig.folderId !== msg.folderId || driveConfig.apiKey !== msg.apiKey || driveTracks.length === 0) {
+            if (inputDriveFolder) inputDriveFolder.value = msg.folderId;
+            if (inputDriveApiKey) inputDriveApiKey.value = msg.apiKey;
+            scanGoogleDriveLibrary(msg.folderId, msg.apiKey);
+          }
         }
       } catch (e) {}
     };
@@ -1274,6 +2102,27 @@
     elRemoteTrackStatus.textContent = 'Enviando orden al iPad...';
     sendSyncPayload({ type: 'cmd', action: 'toggle_play' });
   });
+
+  if (elRemotePrevBtn) {
+    elRemotePrevBtn.addEventListener('click', function() {
+      elRemoteTrackStatus.textContent = 'Canción anterior...';
+      sendSyncPayload({ type: 'cmd', action: 'drive_prev' });
+    });
+  }
+
+  if (elRemoteNextBtn) {
+    elRemoteNextBtn.addEventListener('click', function() {
+      elRemoteTrackStatus.textContent = 'Siguiente canción...';
+      sendSyncPayload({ type: 'cmd', action: 'drive_next' });
+    });
+  }
+
+  if (elRemoteShuffleBtn) {
+    elRemoteShuffleBtn.addEventListener('click', function() {
+      elRemoteTrackStatus.textContent = 'Cambiando modo aleatorio...';
+      sendSyncPayload({ type: 'cmd', action: 'drive_toggle_shuffle' });
+    });
+  }
 
   remoteDeviceTiles.forEach(function(tile) {
     tile.addEventListener('click', function() {
@@ -1356,7 +2205,7 @@
     });
   });
 
-  [modalRadios, modalBluetooth, modalConnect].forEach(function(modal) {
+  [modalRadios, modalBluetooth, modalConnect, modalDrive].forEach(function(modal) {
     if (!modal) return;
     modal.addEventListener('click', function(e) {
       if (e.target === modal) {
