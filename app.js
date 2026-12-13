@@ -2787,56 +2787,337 @@
     }
   }
 
-  function buildJfVideoStreamUrl(state, quality, subtitleIdx) {
-    if (!state || !jfAuth || !jfAuth.serverUrl || !jfAuth.token) return '';
-    const itemId = state.itemId;
-    const mediaSourceId = state.mediaSourceId || itemId;
-    const playSessionId = state.playSessionId || '';
-
-    if (quality === 'direct') {
-      return jfAuth.serverUrl + '/Videos/' + encodeURIComponent(itemId) +
-        '/stream.mp4?Static=true&MediaSourceId=' + encodeURIComponent(mediaSourceId) +
-        '&api_key=' + encodeURIComponent(jfAuth.token);
+  function getJfQualityPreset(quality) {
+    if (quality === '480p') {
+      return { maxBitrate: 1800000, maxWidth: 854, maxHeight: 480, forceTranscode: true };
     }
+    if (quality === '720p') {
+      return { maxBitrate: 4000000, maxWidth: 1280, maxHeight: 720, forceTranscode: true };
+    }
+    if (quality === 'direct') {
+      return { maxBitrate: 20000000, maxWidth: 1920, maxHeight: 1080, forceTranscode: false };
+    }
+    return { maxBitrate: 4500000, maxWidth: 1280, maxHeight: 720, forceTranscode: false };
+  }
 
-    const is480 = quality === '480p';
-    const maxW = is480 ? 854 : 1280;
-    const maxH = is480 ? 480 : 720;
-    const maxBitrate = is480 ? 1800000 : 4000000;
+  function buildIos12DeviceProfile(maxBitrate, maxWidth, maxHeight, forceTranscode) {
+    const directProfiles = forceTranscode
+      ? []
+      : [
+          {
+            Container: 'mp4,m4v,mov',
+            Type: 'Video',
+            VideoCodec: 'h264',
+            AudioCodec: 'aac,mp3'
+          },
+          {
+            Container: 'mp3,aac,m4a',
+            Type: 'Audio'
+          }
+        ];
 
-    let url = jfAuth.serverUrl + '/Videos/' + encodeURIComponent(itemId) +
-      '/master.m3u8?MediaSourceId=' + encodeURIComponent(mediaSourceId) +
-      '&PlaySessionId=' + encodeURIComponent(playSessionId) +
-      '&DeviceId=' + encodeURIComponent(jfDeviceId) +
-      '&api_key=' + encodeURIComponent(jfAuth.token) +
-      '&VideoCodec=h264&AudioCodec=aac&VideoBitDepth=8&Profile=high&Level=41' +
-      '&AudioChannels=2&TranscodingMaxAudioChannels=2&SegmentContainer=ts&MinSegments=1&BreakOnNonKeyFrames=true' +
-      '&MaxWidth=' + maxW + '&MaxHeight=' + maxH + '&MaxStreamingBitrate=' + maxBitrate;
+    return {
+      Name: 'SmartWall iPad Mini 2 iOS 12',
+      MaxStreamingBitrate: maxBitrate,
+      MaxStaticBitrate: 20000000,
+      MusicStreamingTranscodingBitrate: 320000,
+      DirectPlayProfiles: directProfiles,
+      TranscodingProfiles: [
+        {
+          Container: 'ts',
+          Type: 'Video',
+          VideoCodec: 'h264',
+          AudioCodec: 'aac',
+          Protocol: 'hls',
+          Context: 'Streaming',
+          MaxAudioChannels: '2',
+          MinSegments: 2,
+          BreakOnNonKeyFrames: true,
+          EnableSubtitlesInManifest: false
+        },
+        {
+          Container: 'mp4',
+          Type: 'Video',
+          VideoCodec: 'h264',
+          AudioCodec: 'aac',
+          Protocol: 'http',
+          Context: 'Streaming',
+          MaxAudioChannels: '2'
+        }
+      ],
+      CodecProfiles: [
+        {
+          Type: 'Video',
+          Codec: 'h264',
+          Conditions: [
+            {
+              Condition: 'EqualsAny',
+              Property: 'VideoProfile',
+              Value: 'high|main|baseline|constrained baseline',
+              IsRequired: false
+            },
+            {
+              Condition: 'LessThanEqual',
+              Property: 'VideoLevel',
+              Value: '41',
+              IsRequired: false
+            },
+            {
+              Condition: 'LessThanEqual',
+              Property: 'Width',
+              Value: String(maxWidth),
+              IsRequired: true
+            },
+            {
+              Condition: 'LessThanEqual',
+              Property: 'Height',
+              Value: String(maxHeight),
+              IsRequired: true
+            },
+            {
+              Condition: 'LessThanEqual',
+              Property: 'VideoBitDepth',
+              Value: '8',
+              IsRequired: false
+            },
+            {
+              Condition: 'NotEquals',
+              Property: 'IsAnamorphic',
+              Value: 'true',
+              IsRequired: false
+            },
+            {
+              Condition: 'NotEquals',
+              Property: 'IsInterlaced',
+              Value: 'true',
+              IsRequired: false
+            }
+          ]
+        },
+        {
+          Type: 'VideoAudio',
+          Codec: 'aac',
+          Conditions: [
+            {
+              Condition: 'LessThanEqual',
+              Property: 'AudioChannels',
+              Value: '2',
+              IsRequired: false
+            }
+          ]
+        }
+      ],
+      SubtitleProfiles: [
+        { Format: 'srt', Method: 'Encode' },
+        { Format: 'subrip', Method: 'Encode' },
+        { Format: 'ass', Method: 'Encode' },
+        { Format: 'ssa', Method: 'Encode' },
+        { Format: 'vtt', Method: 'Encode' },
+        { Format: 'pgssub', Method: 'Encode' },
+        { Format: 'dvdsub', Method: 'Encode' },
+        { Format: 'dvbsub', Method: 'Encode' }
+      ]
+    };
+  }
 
-    if (typeof subtitleIdx === 'number' && subtitleIdx >= 0) {
-      url += '&SubtitleStreamIndex=' + subtitleIdx + '&SubtitleMethod=Encode';
+  function resolveJfAbsoluteUrl(relOrAbs) {
+    if (!relOrAbs || !jfAuth || !jfAuth.serverUrl) return '';
+    let url = String(relOrAbs);
+    if (url.indexOf('http://') !== 0 && url.indexOf('https://') !== 0) {
+      if (url.charAt(0) !== '/') url = '/' + url;
+      url = jfAuth.serverUrl + url;
+    }
+    if (url.indexOf('api_key=') === -1 && url.indexOf('ApiKey=') === -1 && jfAuth.token) {
+      url += (url.indexOf('?') !== -1 ? '&' : '?') + 'api_key=' + encodeURIComponent(jfAuth.token);
     }
     return url;
   }
 
-  function loadVideoWithCurrentSettings(seekSeconds) {
-    if (!jfCurrentVideoState || !jfVideoEl) return;
-    const q = jfVideoQuality ? jfVideoQuality.value : '720p';
-    const subIdx = jfVideoSubs ? parseInt(jfVideoSubs.value, 10) : -1;
-    const src = buildJfVideoStreamUrl(jfCurrentVideoState, q, isNaN(subIdx) ? -1 : subIdx);
-    if (!src) return;
+  function getSafeDirectContainer(ms) {
+    if (!ms || !ms.Container) return 'mp4';
+    const raw = String(ms.Container).toLowerCase().split(',')[0].trim();
+    if (raw === 'mp4' || raw === 'm4v' || raw === 'mov') return raw;
+    return 'mp4';
+  }
 
+  function requestJfPlaybackInfo(itemId, quality, subtitleIdx, existingMediaSourceId) {
+    const preset = getJfQualityPreset(quality);
+    const needEncodeSubs = typeof subtitleIdx === 'number' && subtitleIdx >= 0;
+    const forceTranscode = preset.forceTranscode || needEncodeSubs;
+
+    const payload = {
+      UserId: jfAuth.userId,
+      MaxStreamingBitrate: preset.maxBitrate,
+      EnableDirectPlay: !forceTranscode && quality !== '720p' && quality !== '480p',
+      EnableDirectStream: !forceTranscode && quality !== '720p' && quality !== '480p',
+      EnableTranscoding: quality !== 'direct',
+      AllowVideoStreamCopy: !needEncodeSubs,
+      AllowAudioStreamCopy: true,
+      AutoOpenLiveStream: true,
+      SubtitleStreamIndex: needEncodeSubs ? subtitleIdx : -1,
+      DeviceProfile: buildIos12DeviceProfile(preset.maxBitrate, preset.maxWidth, preset.maxHeight, forceTranscode)
+    };
+    if (existingMediaSourceId) {
+      payload.MediaSourceId = existingMediaSourceId;
+    }
+
+    return jfApiFetch('/Items/' + encodeURIComponent(itemId) + '/PlaybackInfo?UserId=' + encodeURIComponent(jfAuth.userId), {
+      method: 'POST',
+      body: payload
+    });
+  }
+
+  function buildJfVideoCandidates(info, itemId, quality, subtitleIdx) {
+    if (!jfAuth || !jfAuth.serverUrl || !jfAuth.token) return [];
+    const ms = (info && Array.isArray(info.MediaSources) && info.MediaSources.length > 0) ? info.MediaSources[0] : null;
+    const mediaSourceId = (ms && ms.Id) ? ms.Id : itemId;
+    const playSessionId = (info && info.PlaySessionId) ? info.PlaySessionId : ('ps-' + Date.now());
+    const preset = getJfQualityPreset(quality);
+    const vBitrate = Math.max(500000, preset.maxBitrate - 128000);
+    const container = getSafeDirectContainer(ms);
+
+    const directUrl = jfAuth.serverUrl + '/Videos/' + encodeURIComponent(itemId) +
+      '/stream.' + container + '?Static=true&MediaSourceId=' + encodeURIComponent(mediaSourceId) +
+      '&DeviceId=' + encodeURIComponent(jfDeviceId) +
+      '&api_key=' + encodeURIComponent(jfAuth.token);
+
+    const transcodingUrl = (ms && ms.TranscodingUrl) ? resolveJfAbsoluteUrl(ms.TranscodingUrl) : '';
+
+    let progressiveMp4Url = jfAuth.serverUrl + '/Videos/' + encodeURIComponent(itemId) +
+      '/stream.mp4?Static=false&MediaSourceId=' + encodeURIComponent(mediaSourceId) +
+      '&PlaySessionId=' + encodeURIComponent(playSessionId) +
+      '&DeviceId=' + encodeURIComponent(jfDeviceId) +
+      '&VideoCodec=h264&AudioCodec=aac&VideoBitrate=' + vBitrate +
+      '&AudioBitrate=128000&MaxWidth=' + preset.maxWidth +
+      '&MaxHeight=' + preset.maxHeight + '&AudioChannels=2' +
+      '&api_key=' + encodeURIComponent(jfAuth.token);
+
+    if (typeof subtitleIdx === 'number' && subtitleIdx >= 0) {
+      progressiveMp4Url += '&SubtitleStreamIndex=' + subtitleIdx + '&SubtitleMethod=Encode';
+    }
+
+    const rawList = [];
+    const pushUnique = function(label, url) {
+      if (!url) return;
+      for (let i = 0; i < rawList.length; i++) {
+        if (rawList[i].url === url) return;
+      }
+      rawList.push({ label: label, url: url });
+    };
+
+    if (quality === 'direct') {
+      pushUnique('Directo', directUrl);
+      pushUnique('HLS', transcodingUrl);
+      pushUnique('MP4', progressiveMp4Url);
+    } else if (quality === 'auto' && ms && ms.SupportsDirectPlay && subtitleIdx < 0) {
+      pushUnique('Directo', directUrl);
+      pushUnique('HLS', transcodingUrl);
+      pushUnique('MP4', progressiveMp4Url);
+    } else {
+      pushUnique(quality === '480p' ? 'HLS 480p' : 'HLS', transcodingUrl);
+      pushUnique('MP4', progressiveMp4Url);
+      if (ms && ms.SupportsDirectPlay) {
+        pushUnique('Directo', directUrl);
+      }
+    }
+
+    return rawList;
+  }
+
+  function tryPlayJfVideoCandidate(idx, seekSeconds) {
+    if (!jfCurrentVideoState || !jfVideoEl) return;
+    const list = jfCurrentVideoState.candidates || [];
+    if (idx < 0 || idx >= list.length) return;
+
+    const cand = list[idx];
+    jfCurrentVideoState.candidateIdx = idx;
     pendingVideoSeekSec = seekSeconds || 0;
+
     if (jfVideoStatus) {
-      jfVideoStatus.textContent = 'Cargando video (' + q + ')...';
+      jfVideoStatus.textContent = idx === 0
+        ? ('Cargando video (' + cand.label + ')...')
+        : ('Probando formato alternativo (' + cand.label + ')...');
       jfVideoStatus.style.display = 'block';
     }
-    jfVideoEl.src = src;
+
+    jfVideoEl.src = cand.url;
     jfVideoEl.load();
     const p = jfVideoEl.play();
-    if (p && typeof p.catch === 'function') {
-      p.catch(function() {});
+    if (p && typeof p.then === 'function') {
+      p.then(function() {
+        if (jfCurrentVideoState && jfCurrentVideoState.candidateIdx === idx && jfVideoStatus) {
+          jfVideoStatus.style.display = 'none';
+        }
+      }).catch(function(err) {
+        const msg = String(err || '');
+        const isAutoplayBlock = (err && err.name === 'NotAllowedError') ||
+          msg.indexOf('not allowed') !== -1 ||
+          msg.indexOf('gesture') !== -1;
+        if (isAutoplayBlock && jfCurrentVideoState && jfCurrentVideoState.candidateIdx === idx && jfVideoStatus) {
+          jfVideoStatus.textContent = 'Listo · Toca ▶ en el video para reproducir';
+          jfVideoStatus.style.display = 'block';
+        }
+      });
     }
+  }
+
+  function stopPreviousJfEncoding(playSessionId) {
+    if (!playSessionId || !jfAuth || !jfAuth.token) return;
+    jfApiFetch('/Videos/ActiveEncodings?deviceId=' + encodeURIComponent(jfDeviceId) +
+      '&playSessionId=' + encodeURIComponent(playSessionId), {
+      method: 'DELETE'
+    }).catch(function() {});
+  }
+
+  function loadVideoWithCurrentSettings(seekSeconds, populateSubs) {
+    if (!jfCurrentVideoState || !jfVideoEl || !jfAuth || !jfAuth.token) return;
+    const st = jfCurrentVideoState;
+    const q = jfVideoQuality ? jfVideoQuality.value : 'auto';
+    const subIdxRaw = jfVideoSubs ? parseInt(jfVideoSubs.value, 10) : -1;
+    const subIdx = isNaN(subIdxRaw) ? -1 : subIdxRaw;
+
+    if (st.hasRequestedOnce && st.playSessionId) {
+      stopPreviousJfEncoding(st.playSessionId);
+    }
+
+    st.requestSeq = (st.requestSeq || 0) + 1;
+    const reqSeq = st.requestSeq;
+    st.hasRequestedOnce = true;
+
+    if (jfVideoStatus) {
+      jfVideoStatus.textContent = 'Negociando formato con Jellyfin...';
+      jfVideoStatus.style.display = 'block';
+    }
+
+    requestJfPlaybackInfo(st.itemId, q, subIdx, st.mediaSourceId !== st.itemId ? st.mediaSourceId : '')
+      .then(function(info) {
+        if (!jfCurrentVideoState || jfCurrentVideoState.requestSeq !== reqSeq) return;
+        const ms = (info && Array.isArray(info.MediaSources) && info.MediaSources.length > 0) ? info.MediaSources[0] : null;
+        if (ms && ms.Id) jfCurrentVideoState.mediaSourceId = ms.Id;
+        if (info && info.PlaySessionId) jfCurrentVideoState.playSessionId = info.PlaySessionId;
+
+        if (populateSubs && jfVideoSubs) {
+          let subHtml = '<option value="-1">Sin subtítulos</option>';
+          const streams = (ms && Array.isArray(ms.MediaStreams)) ? ms.MediaStreams : [];
+          for (let s = 0; s < streams.length; s++) {
+            const stream = streams[s];
+            if (stream.Type === 'Subtitle') {
+              const label = stream.DisplayTitle || stream.Language || ('Subtítulo #' + stream.Index);
+              subHtml += '<option value="' + stream.Index + '">' + escapeHtml(label) + '</option>';
+            }
+          }
+          jfVideoSubs.innerHTML = subHtml;
+        }
+
+        jfCurrentVideoState.candidates = buildJfVideoCandidates(info, st.itemId, q, subIdx);
+        tryPlayJfVideoCandidate(0, seekSeconds);
+      })
+      .catch(function(err) {
+        console.error('PlaybackInfo error:', err);
+        if (!jfCurrentVideoState || jfCurrentVideoState.requestSeq !== reqSeq) return;
+        jfCurrentVideoState.candidates = buildJfVideoCandidates(null, st.itemId, q, subIdx);
+        tryPlayJfVideoCandidate(0, seekSeconds);
+      });
   }
 
   function openJfVideoPlayer(item) {
@@ -2861,61 +3142,34 @@
       titleText = item.SeriesName + ' · T' + (item.ParentIndexNumber || 1) + 'E' + (item.IndexNumber || 1) + ' · ' + titleText;
     }
     if (jfVideoTitle) jfVideoTitle.textContent = titleText;
+    if (jfVideoQuality) jfVideoQuality.value = 'auto';
+    if (jfVideoSubs) jfVideoSubs.innerHTML = '<option value="-1">Sin subtítulos</option>';
     if (jfVideoOpenWeb) {
       jfVideoOpenWeb.href = jfAuth.serverUrl + '/web/index.html#!/details?id=' + encodeURIComponent(item.Id);
     }
-    if (jfVideoStatus) {
-      jfVideoStatus.textContent = 'Preparando reproducción...';
-      jfVideoStatus.style.display = 'block';
-    }
-    if (jfVideoResumeBar) jfVideoResumeBar.style.display = 'none';
 
     const resumeTicks = (item.UserData && item.UserData.PlaybackPositionTicks) ? item.UserData.PlaybackPositionTicks : 0;
     const resumeSec = resumeTicks > 300000000 ? Math.floor(resumeTicks / 10000000) : 0;
 
+    if (resumeSec > 30 && jfVideoResumeBar && jfVideoResumeText) {
+      jfVideoResumeText.textContent = 'Visto hasta ' + formatTicksDuration(resumeTicks);
+      jfVideoResumeBar.style.display = 'flex';
+    } else if (jfVideoResumeBar) {
+      jfVideoResumeBar.style.display = 'none';
+    }
+
     jfCurrentVideoState = {
       itemId: item.Id,
       mediaSourceId: item.Id,
-      playSessionId: 'ps-' + Date.now(),
-      resumeSec: resumeSec
+      playSessionId: '',
+      resumeSec: resumeSec,
+      candidates: [],
+      candidateIdx: 0,
+      requestSeq: 0,
+      hasRequestedOnce: false
     };
 
-    jfApiFetch('/Items/' + encodeURIComponent(item.Id) + '/PlaybackInfo?UserId=' + encodeURIComponent(jfAuth.userId), {
-      method: 'POST',
-      body: { UserId: jfAuth.userId }
-    })
-      .then(function(info) {
-        if (!jfCurrentVideoState || jfCurrentVideoState.itemId !== item.Id) return;
-        const ms = (info && Array.isArray(info.MediaSources) && info.MediaSources.length > 0) ? info.MediaSources[0] : null;
-        if (ms && ms.Id) jfCurrentVideoState.mediaSourceId = ms.Id;
-        if (info && info.PlaySessionId) jfCurrentVideoState.playSessionId = info.PlaySessionId;
-
-        if (jfVideoSubs) {
-          let subHtml = '<option value="-1">Sin subtítulos</option>';
-          const streams = (ms && Array.isArray(ms.MediaStreams)) ? ms.MediaStreams : [];
-          for (let s = 0; s < streams.length; s++) {
-            const st = streams[s];
-            if (st.Type === 'Subtitle') {
-              const label = st.DisplayTitle || st.Language || ('Subtítulo #' + st.Index);
-              subHtml += '<option value="' + st.Index + '">' + escapeHtml(label) + '</option>';
-            }
-          }
-          jfVideoSubs.innerHTML = subHtml;
-        }
-
-        if (resumeSec > 30 && jfVideoResumeBar && jfVideoResumeText) {
-          jfVideoResumeText.textContent = 'Visto hasta ' + formatTicksDuration(resumeTicks);
-          jfVideoResumeBar.style.display = 'flex';
-        }
-
-        loadVideoWithCurrentSettings(0);
-      })
-      .catch(function(err) {
-        console.error('PlaybackInfo error:', err);
-        if (jfCurrentVideoState && jfCurrentVideoState.itemId === item.Id) {
-          loadVideoWithCurrentSettings(0);
-        }
-      });
+    loadVideoWithCurrentSettings(0, true);
   }
 
   function closeJfVideoPlayer() {
@@ -2947,10 +3201,9 @@
         }
       }).catch(function() {});
 
-      jfApiFetch('/Videos/ActiveEncodings?deviceId=' + encodeURIComponent(jfDeviceId) +
-        '&playSessionId=' + encodeURIComponent(st.playSessionId), {
-        method: 'DELETE'
-      }).catch(function() {});
+      if (st.playSessionId) {
+        stopPreviousJfEncoding(st.playSessionId);
+      }
     }
   }
 
@@ -2975,10 +3228,28 @@
 
     jfVideoEl.addEventListener('error', function() {
       const src = jfVideoEl.getAttribute('src') || '';
-      if (src.indexOf('http') === 0 && jfVideoStatus) {
-        jfVideoStatus.textContent = 'No se pudo reproducir en esta calidad · Prueba 480p o "↗ Web".';
+      if (!jfCurrentVideoState || src.indexOf('http') !== 0) return;
+
+      const list = jfCurrentVideoState.candidates || [];
+      const nextIdx = (jfCurrentVideoState.candidateIdx || 0) + 1;
+      if (nextIdx < list.length) {
+        tryPlayJfVideoCandidate(nextIdx, pendingVideoSeekSec);
+        return;
+      }
+
+      const code = jfVideoEl.error ? jfVideoEl.error.code : 0;
+      if (jfVideoStatus) {
+        jfVideoStatus.textContent = 'No se pudo reproducir (código ' + code + ') · Prueba 480p o "↗ Web".';
         jfVideoStatus.style.display = 'block';
       }
+
+      fetch(src, { method: 'HEAD' })
+        .then(function(res) {
+          if (jfCurrentVideoState && jfVideoStatus && !res.ok) {
+            jfVideoStatus.textContent = 'No se pudo reproducir (código ' + code + ' · HTTP ' + res.status + ') · Prueba 480p o "↗ Web".';
+          }
+        })
+        .catch(function() {});
     });
   }
 
@@ -2988,13 +3259,13 @@
   if (jfVideoQuality) {
     jfVideoQuality.addEventListener('change', function() {
       const cur = (jfVideoEl && jfVideoEl.currentTime) ? Math.floor(jfVideoEl.currentTime) : 0;
-      loadVideoWithCurrentSettings(cur);
+      loadVideoWithCurrentSettings(cur, false);
     });
   }
   if (jfVideoSubs) {
     jfVideoSubs.addEventListener('change', function() {
       const cur = (jfVideoEl && jfVideoEl.currentTime) ? Math.floor(jfVideoEl.currentTime) : 0;
-      loadVideoWithCurrentSettings(cur);
+      loadVideoWithCurrentSettings(cur, false);
     });
   }
   if (btnJfVideoResume) {
