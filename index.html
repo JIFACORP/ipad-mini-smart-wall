@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=25">
+  <link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
   <!-- ==========================================
@@ -64,12 +64,34 @@
       <!-- COLUMNA IZQUIERDA: RELOJ & CLIMA -->
       <div class="col-left">
 
-        <!-- WIDGET 1: RELOJ STANDBY -->
+        <!-- WIDGET 1: RELOJ STANDBY + TEMPORIZADOR INTEGRADO -->
         <section class="widget widget-clock">
           <div class="clock-top-meta">
             <span class="greeting-pill" id="greeting-text">Buenas noches</span>
             <span class="date-display" id="date-display">Cargando fecha...</span>
           </div>
+
+          <!-- TEMPORIZADOR INTEGRADO EN RELOJ -->
+          <div class="timer-embedded" id="widget-timer">
+            <div class="timer-main-row">
+              <div class="timer-readout-group">
+                <span class="timer-dot" id="timer-dot"></span>
+                <span class="timer-display" id="timer-display">00:00</span>
+                <span class="timer-status-text timer-inline-status" id="timer-status-text"></span>
+                <div class="timer-active-btns" id="timer-active-btns" style="display:none;">
+                  <button class="timer-ctrl-btn" id="btn-timer-toggle" type="button" title="Pausar o reanudar">⏸</button>
+                  <button class="timer-ctrl-btn stop" id="btn-timer-reset" type="button" title="Detener">✕</button>
+                </div>
+              </div>
+
+              <div class="timer-presets-group">
+                <button class="timer-preset-pill" id="btn-timer-5" type="button">5 min</button>
+                <button class="timer-preset-pill" id="btn-timer-10" type="button">10 min</button>
+                <button class="timer-preset-pill custom" id="btn-timer-custom" type="button">Personalizar</button>
+              </div>
+            </div>
+          </div>
+
           <div class="clock-display">
             <div class="time-main">
               <span id="clock-hours">--</span><span class="clock-colon">:</span><span id="clock-minutes">--</span>
@@ -201,34 +223,7 @@
           <audio id="radio-audio" preload="none"></audio>
         </section>
 
-        <!-- WIDGET 4: TEMPORIZADOR (5 MIN · 10 MIN · PERSONALIZAR) -->
-        <section class="widget widget-timer" id="widget-timer">
-          <div class="timer-top-row">
-            <div class="widget-title-group">
-              <span class="timer-dot" id="timer-dot"></span>
-              <span class="widget-label">Temporizador</span>
-            </div>
-            <span class="timer-status-text" id="timer-status-text"></span>
-          </div>
-
-          <div class="timer-main-row">
-            <div class="timer-readout-group">
-              <span class="timer-display" id="timer-display">00:00</span>
-              <div class="timer-active-btns" id="timer-active-btns" style="display:none;">
-                <button class="timer-ctrl-btn" id="btn-timer-toggle" type="button" title="Pausar o reanudar">⏸</button>
-                <button class="timer-ctrl-btn stop" id="btn-timer-reset" type="button" title="Detener">✕</button>
-              </div>
-            </div>
-
-            <div class="timer-presets-group">
-              <button class="timer-preset-pill" id="btn-timer-5" type="button">5 min</button>
-              <button class="timer-preset-pill" id="btn-timer-10" type="button">10 min</button>
-              <button class="timer-preset-pill custom" id="btn-timer-custom" type="button">Personalizar</button>
-            </div>
-          </div>
-        </section>
-
-        <!-- WIDGET 5: CASA (APPLE HOME) -->
+        <!-- WIDGET 4: CASA (APPLE HOME) -->
         <section class="widget widget-home">
           <div class="widget-header">
             <div class="widget-title-group">
@@ -704,6 +699,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=25"></script></script>
+  <script src="app.js?v=26"></script></script>
 </body>
 </html>
