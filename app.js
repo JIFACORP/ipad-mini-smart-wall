@@ -3098,7 +3098,7 @@
         if (info && info.PlaySessionId) jfCurrentVideoState.playSessionId = info.PlaySessionId;
 
         if (populateSubs && jfVideoSubs) {
-          let subHtml = '<option value="-1">Sin subtítulos</option>';
+          let subHtml = '<option value="-1" selected>Sin subtítulos</option>';
           const streams = (ms && Array.isArray(ms.MediaStreams)) ? ms.MediaStreams : [];
           for (let s = 0; s < streams.length; s++) {
             const stream = streams[s];
@@ -3108,6 +3108,7 @@
             }
           }
           jfVideoSubs.innerHTML = subHtml;
+          jfVideoSubs.value = '-1';
         }
 
         jfCurrentVideoState.candidates = buildJfVideoCandidates(info, st.itemId, q, subIdx);
@@ -3144,7 +3145,10 @@
     }
     if (jfVideoTitle) jfVideoTitle.textContent = titleText;
     if (jfVideoQuality) jfVideoQuality.value = 'direct';
-    if (jfVideoSubs) jfVideoSubs.innerHTML = '<option value="-1">Sin subtítulos</option>';
+    if (jfVideoSubs) {
+      jfVideoSubs.innerHTML = '<option value="-1" selected>Sin subtítulos</option>';
+      jfVideoSubs.value = '-1';
+    }
     if (jfVideoOpenWeb) {
       jfVideoOpenWeb.href = jfAuth.serverUrl + '/web/index.html#!/details?id=' + encodeURIComponent(item.Id);
     }
@@ -3208,8 +3212,28 @@
     }
   }
 
+  function syncJfVideoTextTracks() {
+    if (!jfVideoEl || !jfVideoEl.textTracks) return;
+    const selectedVal = jfVideoSubs ? jfVideoSubs.value : '-1';
+    if (selectedVal === '-1') {
+      for (let i = 0; i < jfVideoEl.textTracks.length; i++) {
+        try {
+          jfVideoEl.textTracks[i].mode = 'disabled';
+        } catch (e) {}
+      }
+    }
+  }
+
   if (jfVideoEl) {
+    try {
+      if (jfVideoEl.textTracks && typeof jfVideoEl.textTracks.addEventListener === 'function') {
+        jfVideoEl.textTracks.addEventListener('addtrack', syncJfVideoTextTracks);
+      }
+    } catch (e) {}
+
     jfVideoEl.addEventListener('loadedmetadata', function() {
+      syncJfVideoTextTracks();
+      setTimeout(syncJfVideoTextTracks, 350);
       if (pendingVideoSeekSec > 0) {
         const target = pendingVideoSeekSec;
         pendingVideoSeekSec = 0;
@@ -3219,11 +3243,15 @@
       }
     });
 
+    jfVideoEl.addEventListener('loadeddata', syncJfVideoTextTracks);
+
     jfVideoEl.addEventListener('playing', function() {
+      syncJfVideoTextTracks();
       if (jfVideoStatus) jfVideoStatus.style.display = 'none';
     });
 
     jfVideoEl.addEventListener('canplay', function() {
+      syncJfVideoTextTracks();
       if (jfVideoStatus) jfVideoStatus.style.display = 'none';
     });
 
@@ -4051,7 +4079,8 @@
   const btnFullscreen = document.getElementById('btn-fullscreen');
   if (btnFullscreen) {
     btnFullscreen.addEventListener('click', function() {
-      if (!document.fullscreenElement) {
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      if (!isFs) {
         if (document.documentElement.requestFullscreen) {
           document.documentElement.requestFullscreen();
         } else if (document.documentElement.webkitRequestFullscreen) {
