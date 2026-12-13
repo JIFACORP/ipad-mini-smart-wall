@@ -2950,7 +2950,7 @@
       MaxStreamingBitrate: preset.maxBitrate,
       EnableDirectPlay: !forceTranscode && quality !== '720p' && quality !== '480p',
       EnableDirectStream: !forceTranscode && quality !== '720p' && quality !== '480p',
-      EnableTranscoding: quality !== 'direct',
+      EnableTranscoding: quality !== 'direct' || needEncodeSubs,
       AllowVideoStreamCopy: !needEncodeSubs,
       AllowAudioStreamCopy: true,
       AutoOpenLiveStream: true,
@@ -3005,11 +3005,12 @@
       rawList.push({ label: label, url: url });
     };
 
-    if (quality === 'direct') {
+    const hasSubs = typeof subtitleIdx === 'number' && subtitleIdx >= 0;
+    if (quality === 'direct' && !hasSubs) {
       pushUnique('Directo', directUrl);
       pushUnique('HLS', transcodingUrl);
       pushUnique('MP4', progressiveMp4Url);
-    } else if (quality === 'auto' && ms && ms.SupportsDirectPlay && subtitleIdx < 0) {
+    } else if (quality === 'auto' && ms && ms.SupportsDirectPlay && !hasSubs) {
       pushUnique('Directo', directUrl);
       pushUnique('HLS', transcodingUrl);
       pushUnique('MP4', progressiveMp4Url);
@@ -3072,7 +3073,7 @@
   function loadVideoWithCurrentSettings(seekSeconds, populateSubs) {
     if (!jfCurrentVideoState || !jfVideoEl || !jfAuth || !jfAuth.token) return;
     const st = jfCurrentVideoState;
-    const q = jfVideoQuality ? jfVideoQuality.value : 'auto';
+    const q = jfVideoQuality ? jfVideoQuality.value : 'direct';
     const subIdxRaw = jfVideoSubs ? parseInt(jfVideoSubs.value, 10) : -1;
     const subIdx = isNaN(subIdxRaw) ? -1 : subIdxRaw;
 
@@ -3142,7 +3143,7 @@
       titleText = item.SeriesName + ' · T' + (item.ParentIndexNumber || 1) + 'E' + (item.IndexNumber || 1) + ' · ' + titleText;
     }
     if (jfVideoTitle) jfVideoTitle.textContent = titleText;
-    if (jfVideoQuality) jfVideoQuality.value = 'auto';
+    if (jfVideoQuality) jfVideoQuality.value = 'direct';
     if (jfVideoSubs) jfVideoSubs.innerHTML = '<option value="-1">Sin subtítulos</option>';
     if (jfVideoOpenWeb) {
       jfVideoOpenWeb.href = jfAuth.serverUrl + '/web/index.html#!/details?id=' + encodeURIComponent(item.Id);
