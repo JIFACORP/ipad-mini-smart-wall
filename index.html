@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
   <!-- ==========================================
@@ -153,6 +153,7 @@
           <!-- NOW PLAYING HERO -->
           <div class="now-playing-stage">
             <div class="artwork-squircle" id="album-art">
+              <img id="artwork-cover-img" class="artwork-cover-img" src="" alt="" style="display:none;">
               <span class="artwork-monogram" id="artwork-monogram">ADN</span>
               <div class="eq-bars paused" id="sound-wave">
                 <span></span><span></span><span></span><span></span>
@@ -227,13 +228,17 @@
               </div>
             </div>
 
-            <div class="home-tile" data-device="parlante-bt">
-              <div class="home-icon-circle">🔌</div>
-              <div class="home-tile-text">
-                <div class="home-tile-name">Parlante</div>
-                <div class="home-tile-state">Apagado</div>
+            <button class="home-tile home-tile-jellyfin" id="btn-jellyfin-tile" type="button">
+              <div class="home-icon-circle jellyfin-icon-bg">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                  <path d="M12 2.2c-2.6 0-9.2 12-7.9 14.3 1.3 2.3 14.5 2.3 15.8 0 1.3-2.3-5.3-14.3-7.9-14.3zm0 5.6c1.1 0 3.7 4.8 3.2 5.7-.5.9-5.9.9-6.4 0-.5-.9 2.1-5.7 3.2-5.7z"/>
+                </svg>
               </div>
-            </div>
+              <div class="home-tile-text">
+                <div class="home-tile-name">Jellyfin</div>
+                <div class="home-tile-state" id="jellyfin-tile-status">Conectar</div>
+              </div>
+            </button>
 
             <div class="home-tile" data-device="modo-noche">
               <div class="home-icon-circle">🌙</div>
@@ -278,7 +283,8 @@
     </div>
 
     <div class="remote-quick-sources">
-      <button class="apple-mini-pill drive" id="btn-remote-drive" type="button">📁 Mi Música (Google Drive) ›</button>
+      <button class="apple-mini-pill jellyfin remote-span-2" id="btn-remote-jellyfin" type="button">🎬 Jellyfin (Música y Películas) ›</button>
+      <button class="apple-mini-pill drive" id="btn-remote-drive" type="button">📁 Mi Música (Drive) ›</button>
       <button class="apple-mini-pill catalog" id="btn-remote-all-radios" type="button">📻 Radios (40) ›</button>
     </div>
 
@@ -305,11 +311,15 @@
           <div class="home-tile-state">Apagada</div>
         </div>
       </button>
-      <button class="home-tile remote-device" data-device="parlante-bt" type="button">
-        <div class="home-icon-circle">🔌</div>
+      <button class="home-tile home-tile-jellyfin" id="btn-remote-jellyfin-tile" type="button">
+        <div class="home-icon-circle jellyfin-icon-bg">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+            <path d="M12 2.2c-2.6 0-9.2 12-7.9 14.3 1.3 2.3 14.5 2.3 15.8 0 1.3-2.3-5.3-14.3-7.9-14.3zm0 5.6c1.1 0 3.7 4.8 3.2 5.7-.5.9-5.9.9-6.4 0-.5-.9 2.1-5.7 3.2-5.7z"/>
+          </svg>
+        </div>
         <div class="home-tile-text">
-          <div class="home-tile-name">Parlante</div>
-          <div class="home-tile-state">Apagado</div>
+          <div class="home-tile-name">Jellyfin</div>
+          <div class="home-tile-state" id="remote-jf-tile-status">Abrir</div>
         </div>
       </button>
       <button class="home-tile remote-device" data-device="modo-noche" type="button">
@@ -478,6 +488,125 @@
     </div>
   </div>
 
-  <script src="app.js?v=16"></script>
+  <!-- ==========================================
+       MODAL 5: JELLYFIN HUB (MÚSICA + PELÍCULAS/SERIES)
+       ========================================== -->
+  <div class="modal-backdrop" id="modal-jellyfin" style="display:none;">
+    <div class="modal-card modal-radios-card modal-jellyfin-card">
+      <div class="modal-header">
+        <div class="jf-header-left">
+          <div class="jf-logo-badge">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+              <path d="M12 2.2c-2.6 0-9.2 12-7.9 14.3 1.3 2.3 14.5 2.3 15.8 0 1.3-2.3-5.3-14.3-7.9-14.3zm0 5.6c1.1 0 3.7 4.8 3.2 5.7-.5.9-5.9.9-6.4 0-.5-.9 2.1-5.7 3.2-5.7z"/>
+            </svg>
+          </div>
+          <div class="jf-header-titles">
+            <h3>Jellyfin</h3>
+            <span class="jf-header-sub" id="jf-header-sub">jellyfin.jifacorp.cl</span>
+          </div>
+        </div>
+
+        <div class="jf-header-actions">
+          <a id="jf-open-web-link" class="jf-header-btn" href="https://jellyfin.jifacorp.cl" target="_blank" rel="noopener">↗ Web</a>
+          <button id="btn-jf-settings" class="jf-header-btn" type="button" title="Cuenta y Servidor">⚙ Cuenta</button>
+          <button class="modal-close" data-close="modal-jellyfin" type="button">✕</button>
+        </div>
+      </div>
+
+      <!-- PANEL DE CONEXIÓN / CUENTA -->
+      <div class="jf-auth-panel" id="jf-auth-panel">
+        <div class="steps-box jf-steps">
+          <div class="step-item">Conecta tu servidor <strong>Jellyfin</strong> para escuchar tu música desde el reproductor del panel o ver películas y series optimizadas para el iPad Mini 2.</div>
+        </div>
+
+        <div class="jf-inputs-grid">
+          <input type="text" id="input-jf-url" class="drive-input jf-input" value="https://jellyfin.jifacorp.cl" placeholder="https://jellyfin.jifacorp.cl" autocomplete="off" spellcheck="false">
+          <input type="text" id="input-jf-user" class="drive-input jf-input" placeholder="Usuario de Jellyfin" autocomplete="username" spellcheck="false">
+          <input type="password" id="input-jf-pass" class="drive-input jf-input" placeholder="Contraseña" autocomplete="current-password">
+        </div>
+
+        <div class="jf-auth-actions">
+          <button class="btn-apple-primary jf-login-btn" id="btn-jf-login" type="button">Conectar a Jellyfin</button>
+          <button class="btn-apple-secondary jf-refresh-btn" id="btn-jf-refresh" type="button" style="display:none;">🔄 Actualizar</button>
+          <button class="btn-apple-secondary jf-logout-btn" id="btn-jf-logout" type="button" style="display:none;">Desconectar</button>
+          <span class="jf-auth-status" id="jf-auth-status"></span>
+        </div>
+      </div>
+
+      <!-- EXPLORADOR DE BIBLIOTECA JELLYFIN -->
+      <div class="jf-browser-panel" id="jf-browser-panel" style="display:none;">
+        <div class="radio-filter-bar jf-tabs-bar" id="jf-tabs">
+          <button class="filter-pill active" data-jftab="movies" type="button">🎬 Películas</button>
+          <button class="filter-pill" data-jftab="series" type="button">📺 Series</button>
+          <button class="filter-pill" data-jftab="music" type="button">🎵 Música</button>
+          <button class="filter-pill" data-jftab="playlists" type="button">📋 Playlists</button>
+          <button class="filter-pill" data-jftab="resume" type="button">▶ Continuar</button>
+        </div>
+
+        <div class="jf-music-subtabs" id="jf-music-subtabs" style="display:none;">
+          <button class="jf-subtab-pill active" data-jfmusicsub="albums" type="button">Álbumes</button>
+          <button class="jf-subtab-pill" data-jfmusicsub="songs" type="button">Canciones</button>
+          <button class="jf-subtab-pill" data-jfmusicsub="artists" type="button">Artistas</button>
+        </div>
+
+        <div class="jf-toolbar" id="jf-toolbar">
+          <div class="jf-toolbar-left">
+            <button class="jf-back-btn" id="btn-jf-back" type="button" style="display:none;">‹ Volver</button>
+            <span class="jf-breadcrumb" id="jf-breadcrumb">Películas</span>
+          </div>
+
+          <div class="jf-toolbar-right">
+            <input type="search" id="input-jf-search" class="drive-input jf-search-input" placeholder="Buscar películas, series o música..." autocomplete="off" spellcheck="false">
+            <button class="btn-apple-primary jf-play-all-btn" id="btn-jf-play-all" type="button" style="display:none;">▶ Reproducir</button>
+            <button class="btn-apple-secondary jf-shuffle-btn" id="btn-jf-shuffle-all" type="button" style="display:none;">🔀 Aleatorio: OFF</button>
+          </div>
+        </div>
+
+        <div class="modal-body jf-content-scroll" id="jf-content-scroll">
+          <div id="jf-content">
+            <!-- Rellenado dinámicamente por JS -->
+          </div>
+          <div class="jf-load-more-wrap">
+            <button class="btn-apple-secondary jf-load-more-btn" id="btn-jf-load-more" type="button" style="display:none;">Cargar más</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL 6: REPRODUCTOR DE VIDEO JELLYFIN
+       ========================================== -->
+  <div class="jf-video-overlay" id="modal-jf-video" style="display:none;">
+    <div class="jf-video-topbar">
+      <button class="jf-video-close-btn" id="btn-jf-video-close" type="button">✕ Cerrar</button>
+      <div class="jf-video-title" id="jf-video-title">Reproduciendo...</div>
+      <div class="jf-video-controls-right">
+        <select id="jf-video-quality" class="jf-video-select" aria-label="Calidad de video">
+          <option value="720p" selected>720p (iPad)</option>
+          <option value="480p">480p (Suave)</option>
+          <option value="direct">Directo (MP4)</option>
+        </select>
+        <select id="jf-video-subs" class="jf-video-select" aria-label="Subtítulos">
+          <option value="-1">Sin subtítulos</option>
+        </select>
+        <a id="jf-video-open-web" class="jf-video-web-link" href="https://jellyfin.jifacorp.cl" target="_blank" rel="noopener">↗ Web</a>
+      </div>
+    </div>
+
+    <div class="jf-video-resume-bar" id="jf-video-resume-bar" style="display:none;">
+      <span id="jf-video-resume-text">Visto anteriormente</span>
+      <button class="btn-apple-primary jf-video-resume-btn" id="btn-jf-video-resume" type="button">▶ Continuar</button>
+      <button class="btn-apple-secondary jf-video-dismiss-btn" id="btn-jf-video-dismiss-resume" type="button">Desde el inicio</button>
+    </div>
+
+    <div class="jf-video-status" id="jf-video-status" style="display:none;"></div>
+
+    <div class="jf-video-stage">
+      <video id="jf-video-el" controls playsinline webkit-playsinline autoplay preload="auto"></video>
+    </div>
+  </div>
+
+  <script src="app.js?v=17"></script>
 </body>
 </html>

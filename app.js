@@ -699,6 +699,7 @@
   const trackTitle = document.getElementById('track-title');
   const trackArtist = document.getElementById('track-artist');
   const artworkSquircle = document.getElementById('album-art');
+  const artworkCoverImg = document.getElementById('artwork-cover-img');
   const artworkMonogram = document.getElementById('artwork-monogram');
   const soundWave = document.getElementById('sound-wave');
   const elRecentGrid = document.getElementById('recent-radios-grid');
@@ -729,7 +730,7 @@
   let audioUnlocked = false;
   let lastStatusText = 'En pausa · Toca Play';
 
-  // Estado compartido de modo de audio: 'radio' o 'drive'
+  // Estado compartido de modo de audio: 'radio', 'drive' o 'jellyfin'
   let audioMode = 'radio';
   const elMusicDot = document.getElementById('music-widget-dot');
   const elMusicLabel = document.getElementById('music-widget-label');
@@ -747,13 +748,83 @@
   let driveShuffle = localStorage.getItem('smartwall_drive_shuffle') === 'true';
   let driveTriedFallback = false;
 
+  // Estado de música Jellyfin
+  let jfAuth = null;
+  let hasRequestedJfAuth = false;
+  let jfAudioQueue = [];
+  let jfQueueIndex = 0;
+  let currentJfTrack = null;
+  let jfShuffle = localStorage.getItem('smartwall_jf_shuffle') === 'true';
+  let jfTriedFallback = false;
+  let jfConsecutiveErrors = 0;
+  let jfCurrentContext = { type: 'songs', id: '', name: 'Jellyfin' };
+
+  function setArtworkCover(imgUrl) {
+    if (!artworkSquircle || !artworkCoverImg || !artworkMonogram) return;
+    if (imgUrl) {
+      artworkCoverImg.onerror = function() {
+        artworkCoverImg.style.display = 'none';
+        artworkCoverImg.removeAttribute('src');
+        artworkMonogram.style.display = 'block';
+        artworkSquircle.classList.remove('has-cover');
+      };
+      artworkCoverImg.src = imgUrl;
+      artworkCoverImg.style.display = 'block';
+      artworkMonogram.style.display = 'none';
+      artworkSquircle.classList.add('has-cover');
+    } else {
+      artworkCoverImg.onerror = null;
+      artworkCoverImg.style.display = 'none';
+      artworkCoverImg.removeAttribute('src');
+      artworkMonogram.style.display = 'block';
+      artworkSquircle.classList.remove('has-cover');
+    }
+  }
+
+  function updateJellyfinTileStatusUI() {
+    const elTile = document.getElementById('btn-jellyfin-tile');
+    const elStatus = document.getElementById('jellyfin-tile-status');
+    const elRemoteStatus = document.getElementById('remote-jf-tile-status');
+    const hasAuth = Boolean(jfAuth && jfAuth.token && jfAuth.serverUrl);
+    if (elTile) {
+      if (audioMode === 'jellyfin' && isPlaying) {
+        elTile.classList.add('is-playing');
+      } else {
+        elTile.classList.remove('is-playing');
+      }
+    }
+    let label = 'Conectar';
+    if (audioMode === 'jellyfin' && isPlaying && currentJfTrack) {
+      label = '♪ ' + currentJfTrack.name;
+    } else if (hasAuth) {
+      label = 'Música y Cine';
+    }
+    if (elStatus) elStatus.textContent = label;
+    if (elRemoteStatus) elRemoteStatus.textContent = hasAuth ? 'Abrir' : 'Conectar';
+  }
+
   function setAudioModeUI(mode) {
-    audioMode = mode === 'drive' ? 'drive' : 'radio';
+    if (mode === 'drive') {
+      audioMode = 'drive';
+    } else if (mode === 'jellyfin') {
+      audioMode = 'jellyfin';
+    } else {
+      audioMode = 'radio';
+    }
+
     if (audioMode === 'drive') {
       if (elMusicLabel) elMusicLabel.textContent = 'Mi Música · Drive';
       if (elMusicDot) {
         elMusicDot.style.background = '#30d158';
         elMusicDot.style.boxShadow = '0 0 9px rgba(48, 209, 88, 0.8)';
+      }
+      if (btnPrevTrack) btnPrevTrack.style.display = 'flex';
+      if (btnNextTrack) btnNextTrack.style.display = 'flex';
+    } else if (audioMode === 'jellyfin') {
+      if (elMusicLabel) elMusicLabel.textContent = 'Jellyfin · Música';
+      if (elMusicDot) {
+        elMusicDot.style.background = '#00a4dc';
+        elMusicDot.style.boxShadow = '0 0 9px rgba(0, 164, 220, 0.85)';
       }
       if (btnPrevTrack) btnPrevTrack.style.display = 'flex';
       if (btnNextTrack) btnNextTrack.style.display = 'flex';
@@ -767,6 +838,7 @@
       if (btnNextTrack) btnNextTrack.style.display = 'none';
     }
     renderRecentRadios();
+    updateJellyfinTileStatusUI();
   }
 
   function pushRecentRadio(id) {
@@ -813,6 +885,7 @@
 
   function updateArtworkVisual(st) {
     if (!st) return;
+    setArtworkCover(null);
     if (artworkMonogram) artworkMonogram.textContent = st.mono;
     if (artworkSquircle) {
       artworkSquircle.style.background = 'linear-gradient(135deg, ' + st.color + ' 0%, #1c1c1e 130%)';
@@ -867,7 +940,9 @@
       e.target.closest('.recent-radio-tile') ||
       e.target.closest('.catalog-station-card') ||
       e.target.closest('.drive-track-row') ||
-      e.target.closest('#btn-drive-play-all')
+      e.target.closest('#btn-drive-play-all') ||
+      e.target.closest('.jf-track-row') ||
+      e.target.closest('#btn-jf-play-all')
     )) {
       return;
     }
@@ -893,6 +968,7 @@
       streamStatus.style.color = customStatus && customStatus.indexOf('Toca') !== -1 ? '#ffd60a' : 'rgba(235, 235, 245, 0.45)';
       if (soundWave) soundWave.classList.add('paused');
     }
+    updateJellyfinTileStatusUI();
   }
 
   function startStream(fromRemote) {
@@ -946,6 +1022,12 @@
     publishState();
   }
 
+  function pauseJfAudioStream() {
+    radioAudio.pause();
+    setPlayingState(false, 'En pausa · Jellyfin');
+    publishState();
+  }
+
   function resumeOrStartAudio(fromRemote) {
     if (audioMode === 'drive') {
       if (!fromRemote) audioUnlocked = true;
@@ -971,6 +1053,30 @@
       }
       return;
     }
+
+    if (audioMode === 'jellyfin') {
+      if (!fromRemote) audioUnlocked = true;
+      const currentSrc = radioAudio.getAttribute('src') || '';
+      if (currentJfTrack && currentSrc.indexOf('http') === 0) {
+        const p = radioAudio.play();
+        if (p !== undefined) {
+          p.then(function() {
+            audioUnlocked = true;
+            setPlayingState(true, jfShuffle ? '● JELLYFIN · ALEATORIO' : '● JELLYFIN · MÚSICA');
+            publishState();
+          }).catch(function() {
+            startJfTrackStream(currentJfTrack, fromRemote);
+          });
+        } else {
+          setPlayingState(true, jfShuffle ? '● JELLYFIN · ALEATORIO' : '● JELLYFIN · MÚSICA');
+          publishState();
+        }
+      } else if (currentJfTrack) {
+        startJfTrackStream(currentJfTrack, fromRemote);
+      }
+      return;
+    }
+
     startStream(fromRemote);
   }
 
@@ -978,6 +1084,8 @@
     if (isPlaying) {
       if (audioMode === 'drive') {
         pauseDriveStream();
+      } else if (audioMode === 'jellyfin') {
+        pauseJfAudioStream();
       } else {
         stopStream();
       }
@@ -989,21 +1097,33 @@
   if (btnPrevTrack) {
     btnPrevTrack.addEventListener('click', function() {
       audioUnlocked = true;
-      playPrevDriveTrack(false);
+      if (audioMode === 'jellyfin') {
+        playPrevJfTrack(false);
+      } else {
+        playPrevDriveTrack(false);
+      }
     });
   }
 
   if (btnNextTrack) {
     btnNextTrack.addEventListener('click', function() {
       audioUnlocked = true;
-      playNextDriveTrack(false);
+      if (audioMode === 'jellyfin') {
+        playNextJfTrack(false);
+      } else {
+        playNextDriveTrack(false);
+      }
     });
   }
 
   radioAudio.addEventListener('playing', function() {
-    const liveLabel = audioMode === 'drive'
-      ? (driveShuffle ? '● DRIVE · ALEATORIO' : '● MI MÚSICA · DRIVE')
-      : '● EN VIVO';
+    let liveLabel = '● EN VIVO';
+    if (audioMode === 'drive') {
+      liveLabel = driveShuffle ? '● DRIVE · ALEATORIO' : '● MI MÚSICA · DRIVE';
+    } else if (audioMode === 'jellyfin') {
+      jfConsecutiveErrors = 0;
+      liveLabel = jfShuffle ? '● JELLYFIN · ALEATORIO' : '● JELLYFIN · MÚSICA';
+    }
     if (!isPlaying || lastStatusText !== liveLabel) {
       setPlayingState(true, liveLabel);
       publishState();
@@ -1020,6 +1140,8 @@
   radioAudio.addEventListener('ended', function() {
     if (audioMode === 'drive') {
       playNextDriveTrack(true);
+    } else if (audioMode === 'jellyfin') {
+      playNextJfTrack(true);
     }
   });
 
@@ -1044,6 +1166,28 @@
         publishState();
         setTimeout(function() {
           if (audioMode === 'drive') playNextDriveTrack(true);
+        }, 1400);
+        return;
+      }
+      if (audioMode === 'jellyfin' && currentJfTrack && !jfTriedFallback) {
+        jfTriedFallback = true;
+        radioAudio.src = buildJfAudioFallbackUrl(currentJfTrack.id);
+        radioAudio.load();
+        const pJf = radioAudio.play();
+        if (pJf && typeof pJf.catch === 'function') {
+          pJf.catch(function() {
+            setPlayingState(false, 'No disponible · Reintentando...');
+            publishState();
+          });
+        }
+        return;
+      }
+      if (audioMode === 'jellyfin' && jfAudioQueue.length > 1 && jfConsecutiveErrors < 3) {
+        jfConsecutiveErrors++;
+        setPlayingState(false, 'Saltando pista no disponible...');
+        publishState();
+        setTimeout(function() {
+          if (audioMode === 'jellyfin') playNextJfTrack(true);
         }, 1400);
         return;
       }
@@ -1414,6 +1558,7 @@
     driveTriedFallback = false;
     setAudioModeUI('drive');
 
+    setArtworkCover(null);
     trackTitle.textContent = track.title;
     trackArtist.textContent = getDriveSubtitle();
     if (artworkMonogram) artworkMonogram.textContent = '🎵';
@@ -1749,22 +1894,1319 @@
   }
 
   // ==========================================
+  // 5C. JELLYFIN HUB (MÚSICA + PELÍCULAS/SERIES)
+  // ==========================================
+  const modalJellyfin = document.getElementById('modal-jellyfin');
+  const jfHeaderSub = document.getElementById('jf-header-sub');
+  const jfOpenWebLink = document.getElementById('jf-open-web-link');
+  const btnJfSettings = document.getElementById('btn-jf-settings');
+  const jfAuthPanel = document.getElementById('jf-auth-panel');
+  const inputJfUrl = document.getElementById('input-jf-url');
+  const inputJfUser = document.getElementById('input-jf-user');
+  const inputJfPass = document.getElementById('input-jf-pass');
+  const btnJfLogin = document.getElementById('btn-jf-login');
+  const btnJfRefresh = document.getElementById('btn-jf-refresh');
+  const btnJfLogout = document.getElementById('btn-jf-logout');
+  const jfAuthStatus = document.getElementById('jf-auth-status');
+  const jfBrowserPanel = document.getElementById('jf-browser-panel');
+  const jfTabs = document.getElementById('jf-tabs');
+  const jfMusicSubtabs = document.getElementById('jf-music-subtabs');
+  const jfToolbar = document.getElementById('jf-toolbar');
+  const btnJfBack = document.getElementById('btn-jf-back');
+  const jfBreadcrumb = document.getElementById('jf-breadcrumb');
+  const inputJfSearch = document.getElementById('input-jf-search');
+  const btnJfPlayAll = document.getElementById('btn-jf-play-all');
+  const btnJfShuffleAll = document.getElementById('btn-jf-shuffle-all');
+  const jfContentScroll = document.getElementById('jf-content-scroll');
+  const jfContent = document.getElementById('jf-content');
+  const btnJfLoadMore = document.getElementById('btn-jf-load-more');
+
+  // Reproductor de video fullscreen
+  const modalJfVideo = document.getElementById('modal-jf-video');
+  const btnJfVideoClose = document.getElementById('btn-jf-video-close');
+  const jfVideoTitle = document.getElementById('jf-video-title');
+  const jfVideoQuality = document.getElementById('jf-video-quality');
+  const jfVideoSubs = document.getElementById('jf-video-subs');
+  const jfVideoOpenWeb = document.getElementById('jf-video-open-web');
+  const jfVideoResumeBar = document.getElementById('jf-video-resume-bar');
+  const jfVideoResumeText = document.getElementById('jf-video-resume-text');
+  const btnJfVideoResume = document.getElementById('btn-jf-video-resume');
+  const btnJfVideoDismissResume = document.getElementById('btn-jf-video-dismiss-resume');
+  const jfVideoStatus = document.getElementById('jf-video-status');
+  const jfVideoEl = document.getElementById('jf-video-el');
+
+  let jfDeviceId = localStorage.getItem('smartwall_jellyfin_device_id');
+  if (!jfDeviceId) {
+    jfDeviceId = 'smartwall-' + Math.random().toString(36).substring(2, 10) + '-' + Date.now().toString(36);
+    localStorage.setItem('smartwall_jellyfin_device_id', jfDeviceId);
+  }
+
+  let activeJfTab = 'movies';
+  let activeJfMusicSub = 'albums';
+  let jfNavStack = [];
+  let jfLoadedItems = [];
+  let jfTotalCount = 0;
+  let jfSearchTimer = null;
+  let jfActiveQuery = '';
+  let jfCurrentViewTracks = [];
+  let jfCurrentVideoState = null;
+  let pendingVideoSeekSec = 0;
+
+  function normalizeJfUrl(raw) {
+    let s = String(raw || '').trim().replace(/\/+$/, '');
+    if (!s) return 'https://jellyfin.jifacorp.cl';
+    if (s.indexOf('http://') !== 0 && s.indexOf('https://') !== 0) {
+      s = 'https://' + s;
+    }
+    return s;
+  }
+
+  function loadSavedJfAuth() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('smartwall_jellyfin_auth') || 'null');
+      if (saved && saved.serverUrl && saved.userId) {
+        jfAuth = saved;
+      }
+    } catch (e) {}
+  }
+
+  loadSavedJfAuth();
+  updateJellyfinTileStatusUI();
+
+  function saveJfAuth(authObj) {
+    jfAuth = authObj;
+    if (authObj) {
+      localStorage.setItem('smartwall_jellyfin_auth', JSON.stringify(authObj));
+    } else {
+      localStorage.removeItem('smartwall_jellyfin_auth');
+    }
+    updateJellyfinTileStatusUI();
+    updateJfAuthUI();
+  }
+
+  function getJfHeaders(token) {
+    let authHeader = 'MediaBrowser Client="SmartWall", Device="iPad Mini 2", DeviceId="' +
+      jfDeviceId + '", Version="1.0.0"';
+    if (token) {
+      authHeader += ', Token="' + token + '"';
+    }
+    return {
+      'Authorization': authHeader,
+      'Content-Type': 'application/json'
+    };
+  }
+
+  function formatTicksDuration(ticks) {
+    if (!ticks || ticks <= 0) return '';
+    const totalSec = Math.floor(ticks / 10000000);
+    const hrs = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    if (hrs > 0) {
+      return hrs + ':' + pad2(mins) + ':' + pad2(secs);
+    }
+    return mins + ':' + pad2(secs);
+  }
+
+  function formatRuntimeMinutes(ticks) {
+    if (!ticks || ticks <= 0) return '';
+    const totalMin = Math.round(ticks / 600000000);
+    if (totalMin <= 0) return '';
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    if (h > 0) return h + 'h ' + m + 'm';
+    return m + ' min';
+  }
+
+  function getJfImageUrl(item, maxW) {
+    if (!jfAuth || !jfAuth.serverUrl || !item) return '';
+    const w = maxW || 320;
+    if (item.ImageTags && item.ImageTags.Primary) {
+      return jfAuth.serverUrl + '/Items/' + encodeURIComponent(item.Id) +
+        '/Images/Primary?maxWidth=' + w + '&quality=80&tag=' + encodeURIComponent(item.ImageTags.Primary);
+    }
+    if (item.SeriesId && item.SeriesPrimaryImageTag) {
+      return jfAuth.serverUrl + '/Items/' + encodeURIComponent(item.SeriesId) +
+        '/Images/Primary?maxWidth=' + w + '&quality=80&tag=' + encodeURIComponent(item.SeriesPrimaryImageTag);
+    }
+    if (item.AlbumId && item.AlbumPrimaryImageTag) {
+      return jfAuth.serverUrl + '/Items/' + encodeURIComponent(item.AlbumId) +
+        '/Images/Primary?maxWidth=' + w + '&quality=80&tag=' + encodeURIComponent(item.AlbumPrimaryImageTag);
+    }
+    return '';
+  }
+
+  function updateJfShuffleUI() {
+    if (btnJfShuffleAll) {
+      btnJfShuffleAll.textContent = jfShuffle ? '🔀 Aleatorio: ON' : '🔀 Aleatorio: OFF';
+      if (jfShuffle) {
+        btnJfShuffleAll.classList.add('active');
+      } else {
+        btnJfShuffleAll.classList.remove('active');
+      }
+    }
+    updateRemoteTransportButtons();
+  }
+
+  function updateJfAuthUI() {
+    const hasAuth = Boolean(jfAuth && jfAuth.token && jfAuth.serverUrl);
+    const baseUrl = (jfAuth && jfAuth.serverUrl) ? jfAuth.serverUrl : 'https://jellyfin.jifacorp.cl';
+    if (inputJfUrl && !inputJfUrl.value) inputJfUrl.value = baseUrl;
+    if (inputJfUser && jfAuth && jfAuth.username && !inputJfUser.value) {
+      inputJfUser.value = jfAuth.username;
+    }
+    if (jfOpenWebLink) jfOpenWebLink.href = baseUrl;
+    if (jfHeaderSub) {
+      jfHeaderSub.textContent = hasAuth
+        ? ((jfAuth.serverName || 'Jellyfin') + ' · ' + (jfAuth.username || ''))
+        : baseUrl.replace(/^https?:\/\//, '');
+    }
+    if (btnJfRefresh) btnJfRefresh.style.display = hasAuth ? 'inline-flex' : 'none';
+    if (btnJfLogout) btnJfLogout.style.display = hasAuth ? 'inline-flex' : 'none';
+    if (jfBrowserPanel) jfBrowserPanel.style.display = hasAuth ? 'flex' : 'none';
+    if (jfAuthPanel && hasAuth && jfLoadedItems.length === 0) {
+      jfAuthPanel.style.display = 'none';
+    } else if (jfAuthPanel && !hasAuth) {
+      jfAuthPanel.style.display = 'block';
+    }
+  }
+
+  function jfApiFetch(path, options) {
+    if (!jfAuth || !jfAuth.serverUrl || !jfAuth.token) {
+      return Promise.reject(new Error('No conectado a Jellyfin'));
+    }
+    const opts = options || {};
+    const method = opts.method || 'GET';
+    const headers = getJfHeaders(jfAuth.token);
+    const fetchOpts = {
+      method: method,
+      headers: headers
+    };
+    if (opts.body !== undefined) {
+      fetchOpts.body = typeof opts.body === 'string' ? opts.body : JSON.stringify(opts.body);
+    }
+
+    return fetch(jfAuth.serverUrl + path, fetchOpts).then(function(res) {
+      if (res.status === 401) {
+        const prevUrl = jfAuth.serverUrl;
+        const prevUser = jfAuth.username || '';
+        saveJfAuth({ serverUrl: prevUrl, token: '', userId: '', username: prevUser, serverName: '' });
+        if (jfAuthPanel) jfAuthPanel.style.display = 'block';
+        if (jfAuthStatus) {
+          jfAuthStatus.textContent = 'Sesión expirada. Vuelve a ingresar tu contraseña.';
+          jfAuthStatus.style.color = '#ffd60a';
+        }
+        throw new Error('Sesión expirada (401)');
+      }
+      if (!res.ok) {
+        throw new Error('HTTP ' + res.status);
+      }
+      if (res.status === 204) return null;
+      return res.json().catch(function() { return null; });
+    });
+  }
+
+  function loginJellyfin(serverUrlRaw, usernameRaw, passwordRaw) {
+    const serverUrl = normalizeJfUrl(serverUrlRaw);
+    const username = String(usernameRaw || '').trim();
+    const password = String(passwordRaw || '');
+
+    if (!username) {
+      if (jfAuthStatus) {
+        jfAuthStatus.textContent = 'Ingresa tu usuario de Jellyfin.';
+        jfAuthStatus.style.color = '#ff453a';
+      }
+      return;
+    }
+
+    if (jfAuthStatus) {
+      jfAuthStatus.textContent = 'Conectando con ' + serverUrl.replace(/^https?:\/\//, '') + '...';
+      jfAuthStatus.style.color = '#64d2ff';
+    }
+    if (btnJfLogin) btnJfLogin.disabled = true;
+
+    fetch(serverUrl + '/Users/AuthenticateByName', {
+      method: 'POST',
+      headers: getJfHeaders(null),
+      body: JSON.stringify({ Username: username, Pw: password })
+    })
+      .then(function(res) {
+        if (!res.ok) {
+          if (res.status === 401 || res.status === 400) {
+            throw new Error('Usuario o contraseña incorrectos.');
+          }
+          throw new Error('Error del servidor (HTTP ' + res.status + ')');
+        }
+        return res.json();
+      })
+      .then(function(data) {
+        if (!data || !data.AccessToken || !data.User) {
+          throw new Error('Respuesta inválida del servidor.');
+        }
+        const authObj = {
+          serverUrl: serverUrl,
+          token: data.AccessToken,
+          userId: data.User.Id,
+          username: data.User.Name || username,
+          serverName: 'Jellyfin'
+        };
+        if (inputJfPass) inputJfPass.value = '';
+        saveJfAuth(authObj);
+        if (jfAuthStatus) {
+          jfAuthStatus.textContent = '✓ Conectado como ' + authObj.username;
+          jfAuthStatus.style.color = '#30d158';
+        }
+        if (jfAuthPanel) jfAuthPanel.style.display = 'none';
+
+        if (isRemoteMode) {
+          sendSyncPayload({
+            type: 'cmd',
+            action: 'set_jf_auth',
+            auth: authObj
+          });
+        } else {
+          publishState();
+        }
+
+        // Obtener nombre del servidor en segundo plano
+        jfApiFetch('/System/Info/Public').then(function(info) {
+          if (info && info.ServerName && jfAuth) {
+            jfAuth.serverName = info.ServerName;
+            saveJfAuth(jfAuth);
+          }
+        }).catch(function() {});
+
+        jfNavStack = [];
+        loadJfCurrentView(0, false);
+      })
+      .catch(function(err) {
+        console.error('Jellyfin auth error:', err);
+        if (jfAuthStatus) {
+          jfAuthStatus.textContent = 'Error: ' + (err.message || 'No se pudo conectar');
+          jfAuthStatus.style.color = '#ff453a';
+        }
+      })
+      .then(function() {
+        if (btnJfLogin) btnJfLogin.disabled = false;
+      });
+  }
+
+  function buildJfAudioPrimaryUrl(trackId) {
+    if (!jfAuth || !jfAuth.serverUrl || !jfAuth.token) return '';
+    return jfAuth.serverUrl + '/Audio/' + encodeURIComponent(trackId) +
+      '/universal?UserId=' + encodeURIComponent(jfAuth.userId) +
+      '&DeviceId=' + encodeURIComponent(jfDeviceId) +
+      '&MaxStreamingBitrate=320000&Container=mp3,aac,m4a&TranscodingContainer=aac&TranscodingProtocol=http&AudioCodec=aac' +
+      '&api_key=' + encodeURIComponent(jfAuth.token);
+  }
+
+  function buildJfAudioFallbackUrl(trackId) {
+    if (!jfAuth || !jfAuth.serverUrl || !jfAuth.token) return '';
+    return jfAuth.serverUrl + '/Audio/' + encodeURIComponent(trackId) +
+      '/stream.mp3?static=false&AudioCodec=mp3&AudioBitRate=192000&api_key=' + encodeURIComponent(jfAuth.token);
+  }
+
+  function normalizeJfTrackItem(item, fallbackAlbum) {
+    const artists = (Array.isArray(item.Artists) && item.Artists.length > 0)
+      ? item.Artists.join(', ')
+      : (item.AlbumArtist || '');
+    return {
+      id: item.Id,
+      name: item.Name || 'Sin título',
+      artist: artists || 'Jellyfin',
+      album: item.Album || fallbackAlbum || '',
+      albumId: item.AlbumId || (item.ImageTags && item.ImageTags.Primary ? item.Id : ''),
+      runTimeTicks: item.RunTimeTicks || 0
+    };
+  }
+
+  function getJfTrackSubtitle() {
+    if (!currentJfTrack) return 'Jellyfin';
+    const artist = currentJfTrack.artist || 'Jellyfin';
+    const pos = jfAudioQueue.length > 0 ? (' · ' + (jfQueueIndex + 1) + ' de ' + jfAudioQueue.length) : '';
+    return artist + pos;
+  }
+
+  function startJfTrackStream(track, fromRemote) {
+    if (!track || !jfAuth || !jfAuth.token) return;
+    if (!fromRemote) audioUnlocked = true;
+
+    currentJfTrack = track;
+    jfTriedFallback = false;
+    setAudioModeUI('jellyfin');
+
+    trackTitle.textContent = track.name;
+    trackArtist.textContent = getJfTrackSubtitle();
+    if (artworkMonogram) artworkMonogram.textContent = 'JF';
+    if (artworkSquircle) {
+      artworkSquircle.style.background = 'linear-gradient(135deg, #aa5cc3 0%, #00a4dc 120%)';
+    }
+    const artId = track.albumId || track.id;
+    const artUrl = artId
+      ? (jfAuth.serverUrl + '/Items/' + encodeURIComponent(artId) + '/Images/Primary?maxWidth=180&quality=80')
+      : '';
+    setArtworkCover(artUrl);
+
+    lastStatusText = 'Cargando audio Jellyfin...';
+    streamStatus.textContent = lastStatusText;
+    streamStatus.style.color = '#64d2ff';
+    highlightActiveJfTrackInUI();
+    publishState();
+
+    const streamUrl = buildJfAudioPrimaryUrl(track.id);
+    radioAudio.src = streamUrl;
+    radioAudio.load();
+    const p = radioAudio.play();
+    if (p !== undefined) {
+      p.then(function() {
+        audioUnlocked = true;
+        jfConsecutiveErrors = 0;
+        setPlayingState(true, jfShuffle ? '● JELLYFIN · ALEATORIO' : '● JELLYFIN · MÚSICA');
+        publishState();
+      }).catch(function(err) {
+        console.error('Error Jellyfin audio:', err);
+        const msg = String(err || '');
+        const isAutoplayBlock = (err && err.name === 'NotAllowedError') ||
+          msg.indexOf('not allowed') !== -1 ||
+          msg.indexOf('gesture') !== -1;
+
+        if (fromRemote && isAutoplayBlock) {
+          setPlayingState(false, 'Toca la pantalla del iPad 1 vez');
+        } else {
+          setPlayingState(false, 'Error · Toca Play');
+        }
+        publishState();
+      });
+    } else {
+      setPlayingState(true, jfShuffle ? '● JELLYFIN · ALEATORIO' : '● JELLYFIN · MÚSICA');
+      publishState();
+    }
+  }
+
+  function buildJfQueueAndPlay(tracksList, startTrackId, forceShuffle, fromRemote, contextMeta) {
+    if (!Array.isArray(tracksList) || tracksList.length === 0) return;
+    if (typeof forceShuffle === 'boolean') {
+      jfShuffle = forceShuffle;
+      localStorage.setItem('smartwall_jf_shuffle', jfShuffle ? 'true' : 'false');
+      updateJfShuffleUI();
+    }
+    if (contextMeta) {
+      jfCurrentContext = contextMeta;
+    }
+
+    if (jfShuffle) {
+      if (startTrackId) {
+        const first = tracksList.filter(function(t) { return t.id === startTrackId; });
+        const rest = shuffleArray(tracksList.filter(function(t) { return t.id !== startTrackId; }));
+        jfAudioQueue = first.concat(rest);
+        jfQueueIndex = 0;
+      } else {
+        jfAudioQueue = shuffleArray(tracksList);
+        jfQueueIndex = 0;
+      }
+    } else {
+      jfAudioQueue = tracksList.slice();
+      let idx = 0;
+      if (startTrackId) {
+        for (let i = 0; i < jfAudioQueue.length; i++) {
+          if (jfAudioQueue[i].id === startTrackId) {
+            idx = i;
+            break;
+          }
+        }
+      }
+      jfQueueIndex = idx;
+    }
+
+    if (jfAudioQueue.length > 0) {
+      startJfTrackStream(jfAudioQueue[jfQueueIndex], fromRemote);
+    }
+  }
+
+  function playNextJfTrack(fromRemote) {
+    if (jfAudioQueue.length === 0) return;
+    jfQueueIndex = (jfQueueIndex + 1) % jfAudioQueue.length;
+    startJfTrackStream(jfAudioQueue[jfQueueIndex], fromRemote);
+  }
+
+  function playPrevJfTrack(fromRemote) {
+    if (jfAudioQueue.length === 0) return;
+    if (radioAudio.currentTime && radioAudio.currentTime > 4) {
+      radioAudio.currentTime = 0;
+      return;
+    }
+    jfQueueIndex = (jfQueueIndex - 1 + jfAudioQueue.length) % jfAudioQueue.length;
+    startJfTrackStream(jfAudioQueue[jfQueueIndex], fromRemote);
+  }
+
+  function toggleJfShuffleState() {
+    jfShuffle = !jfShuffle;
+    localStorage.setItem('smartwall_jf_shuffle', jfShuffle ? 'true' : 'false');
+    updateJfShuffleUI();
+    if (currentJfTrack && jfAudioQueue.length > 0) {
+      buildJfQueueAndPlay(jfAudioQueue, currentJfTrack.id, jfShuffle, false, jfCurrentContext);
+    } else {
+      publishState();
+    }
+  }
+
+  function highlightActiveJfTrackInUI() {
+    if (!jfContent) return;
+    jfContent.querySelectorAll('.jf-track-row').forEach(function(row) {
+      const tid = row.getAttribute('data-jf-track');
+      const numEl = row.querySelector('.drive-track-num');
+      if (currentJfTrack && tid === currentJfTrack.id) {
+        row.classList.add('active');
+        if (numEl) numEl.textContent = '▶';
+      } else {
+        row.classList.remove('active');
+        if (numEl) numEl.textContent = row.getAttribute('data-jf-num') || '';
+      }
+    });
+  }
+
+  function buildJfViewPath(startIndex) {
+    const uid = encodeURIComponent(jfAuth.userId);
+    const start = startIndex || 0;
+    const fields = 'PrimaryImageAspectRatio,BasicSyncInfo,RunTimeTicks,ProductionYear,Album,AlbumId,AlbumArtist,Artists,UserData';
+
+    if (jfActiveQuery) {
+      return '/Users/' + uid + '/Items?SearchTerm=' + encodeURIComponent(jfActiveQuery) +
+        '&IncludeItemTypes=Movie,Series,Episode,MusicAlbum,Audio,Playlist&Recursive=true&Limit=48&StartIndex=' + start +
+        '&Fields=' + fields + '&ImageTypeLimit=1';
+    }
+
+    if (jfNavStack.length > 0) {
+      const top = jfNavStack[jfNavStack.length - 1];
+      if (top.kind === 'seasons') {
+        return '/Shows/' + encodeURIComponent(top.id) + '/Seasons?UserId=' + uid + '&Fields=' + fields;
+      }
+      if (top.kind === 'episodes') {
+        return '/Shows/' + encodeURIComponent(top.seriesId) + '/Episodes?SeasonId=' + encodeURIComponent(top.id) +
+          '&UserId=' + uid + '&Fields=Overview,RunTimeTicks,UserData,PrimaryImageAspectRatio&ImageTypeLimit=1';
+      }
+      if (top.kind === 'album') {
+        return '/Users/' + uid + '/Items?ParentId=' + encodeURIComponent(top.id) +
+          '&IncludeItemTypes=Audio&Recursive=true&SortBy=ParentIndexNumber,IndexNumber,SortName&Limit=200&Fields=' + fields;
+      }
+      if (top.kind === 'artist') {
+        return '/Users/' + uid + '/Items?AlbumArtistIds=' + encodeURIComponent(top.id) +
+          '&IncludeItemTypes=MusicAlbum&Recursive=true&SortBy=ProductionYear,SortName&Limit=100&Fields=' + fields + '&ImageTypeLimit=1';
+      }
+      if (top.kind === 'playlist') {
+        return '/Playlists/' + encodeURIComponent(top.id) + '/Items?UserId=' + uid +
+          '&Limit=200&Fields=' + fields + '&ImageTypeLimit=1';
+      }
+    }
+
+    if (activeJfTab === 'movies') {
+      return '/Users/' + uid + '/Items?IncludeItemTypes=Movie&Recursive=true&SortBy=DateCreated,SortName&SortOrder=Descending&Limit=48&StartIndex=' + start +
+        '&Fields=' + fields + '&ImageTypeLimit=1';
+    }
+    if (activeJfTab === 'series') {
+      return '/Users/' + uid + '/Items?IncludeItemTypes=Series&Recursive=true&SortBy=SortName&SortOrder=Ascending&Limit=48&StartIndex=' + start +
+        '&Fields=' + fields + '&ImageTypeLimit=1';
+    }
+    if (activeJfTab === 'playlists') {
+      return '/Users/' + uid + '/Items?IncludeItemTypes=Playlist&Recursive=true&SortBy=SortName&SortOrder=Ascending&Limit=48&StartIndex=' + start +
+        '&Fields=' + fields + '&ImageTypeLimit=1';
+    }
+    if (activeJfTab === 'resume') {
+      return '/Users/' + uid + '/Items/Resume?Limit=30&MediaTypes=Video&Fields=' + fields + '&ImageTypeLimit=1';
+    }
+
+    // Music root tabs
+    if (activeJfMusicSub === 'songs') {
+      return '/Users/' + uid + '/Items?IncludeItemTypes=Audio&Recursive=true&SortBy=SortName&SortOrder=Ascending&Limit=80&StartIndex=' + start +
+        '&Fields=' + fields;
+    }
+    if (activeJfMusicSub === 'artists') {
+      return '/Artists/AlbumArtists?UserId=' + uid + '&SortBy=SortName&SortOrder=Ascending&Limit=48&StartIndex=' + start +
+        '&Fields=' + fields + '&ImageTypeLimit=1';
+    }
+    return '/Users/' + uid + '/Items?IncludeItemTypes=MusicAlbum&Recursive=true&SortBy=DateCreated,SortName&SortOrder=Descending&Limit=48&StartIndex=' + start +
+      '&Fields=' + fields + '&ImageTypeLimit=1';
+  }
+
+  function updateJfToolbarState(hasTracksInView) {
+    if (jfMusicSubtabs) {
+      const showSub = !jfActiveQuery && jfNavStack.length === 0 && activeJfTab === 'music';
+      jfMusicSubtabs.style.display = showSub ? 'flex' : 'none';
+    }
+    if (btnJfBack) {
+      btnJfBack.style.display = (!jfActiveQuery && jfNavStack.length > 0) ? 'inline-block' : 'none';
+    }
+    if (jfBreadcrumb) {
+      if (jfActiveQuery) {
+        jfBreadcrumb.textContent = 'Buscar: "' + jfActiveQuery + '"';
+      } else if (jfNavStack.length > 0) {
+        jfBreadcrumb.textContent = jfNavStack[jfNavStack.length - 1].title || 'Jellyfin';
+      } else {
+        const namesMap = {
+          movies: 'Películas',
+          series: 'Series',
+          music: activeJfMusicSub === 'songs' ? 'Canciones' : (activeJfMusicSub === 'artists' ? 'Artistas' : 'Álbumes'),
+          playlists: 'Playlists',
+          resume: 'Continuar viendo'
+        };
+        jfBreadcrumb.textContent = namesMap[activeJfTab] || 'Jellyfin';
+      }
+    }
+    if (btnJfPlayAll) btnJfPlayAll.style.display = hasTracksInView ? 'inline-flex' : 'none';
+    if (btnJfShuffleAll) btnJfShuffleAll.style.display = hasTracksInView ? 'inline-flex' : 'none';
+    updateJfShuffleUI();
+  }
+
+  function loadJfCurrentView(startIndex, append) {
+    if (!jfAuth || !jfAuth.token) {
+      updateJfAuthUI();
+      return;
+    }
+    const start = startIndex || 0;
+    if (!append) {
+      jfLoadedItems = [];
+      jfCurrentViewTracks = [];
+      if (jfContent) jfContent.innerHTML = '<div class="jf-empty-state">Cargando biblioteca desde Jellyfin...</div>';
+      if (btnJfLoadMore) btnJfLoadMore.style.display = 'none';
+    }
+
+    updateJfToolbarState(false);
+
+    const apiPath = buildJfViewPath(start);
+    jfApiFetch(apiPath)
+      .then(function(data) {
+        const items = (data && Array.isArray(data.Items)) ? data.Items : [];
+        jfTotalCount = (data && typeof data.TotalRecordCount === 'number') ? data.TotalRecordCount : items.length;
+
+        // Si entramos a una serie con 1 sola temporada, saltar directo a episodios
+        if (!append && jfNavStack.length > 0) {
+          const top = jfNavStack[jfNavStack.length - 1];
+          if (top.kind === 'seasons' && items.length === 1) {
+            jfNavStack[jfNavStack.length - 1] = {
+              kind: 'episodes',
+              id: items[0].Id,
+              seriesId: top.id,
+              title: top.title + ' · ' + (items[0].Name || 'Temporada 1')
+            };
+            loadJfCurrentView(0, false);
+            return;
+          }
+        }
+
+        jfLoadedItems = append ? jfLoadedItems.concat(items) : items;
+        renderJfItems(jfLoadedItems);
+
+        if (btnJfLoadMore) {
+          const showMore = jfTotalCount > jfLoadedItems.length && items.length > 0;
+          btnJfLoadMore.style.display = showMore ? 'inline-flex' : 'none';
+        }
+      })
+      .catch(function(err) {
+        console.error('Jellyfin browse error:', err);
+        if (jfContent && !append) {
+          jfContent.innerHTML = '<div class="jf-empty-state">Error al cargar desde Jellyfin: ' + escapeHtml(err.message || '') + '</div>';
+        }
+      });
+  }
+
+  function renderJfItems(items) {
+    if (!jfContent) return;
+    if (!items || items.length === 0) {
+      updateJfToolbarState(false);
+      jfContent.innerHTML = '<div class="jf-empty-state">No hay elementos en esta sección.</div>';
+      return;
+    }
+
+    const audioItems = items.filter(function(it) { return it.Type === 'Audio'; });
+    const hasAudioTracks = audioItems.length > 0;
+    const isAllEpisodes = items.every(function(it) { return it.Type === 'Episode'; });
+    const isAllAudio = items.every(function(it) { return it.Type === 'Audio'; });
+
+    if (hasAudioTracks) {
+      const ctxTitle = jfNavStack.length > 0 ? jfNavStack[jfNavStack.length - 1].title : 'Jellyfin';
+      jfCurrentViewTracks = audioItems.map(function(a) { return normalizeJfTrackItem(a, ctxTitle); });
+    } else {
+      jfCurrentViewTracks = [];
+    }
+
+    updateJfToolbarState(jfCurrentViewTracks.length > 0);
+
+    let html = '';
+
+    if (isAllEpisodes) {
+      html += '<div class="jf-episode-list">';
+      for (let i = 0; i < items.length; i++) {
+        const ep = items[i];
+        const imgUrl = getJfImageUrl(ep, 320);
+        const epCode = 'T' + (ep.ParentIndexNumber || 1) + 'E' + (ep.IndexNumber || (i + 1));
+        const dur = formatRuntimeMinutes(ep.RunTimeTicks);
+        const pct = (ep.UserData && typeof ep.UserData.PlayedPercentage === 'number')
+          ? Math.min(100, Math.round(ep.UserData.PlayedPercentage))
+          : 0;
+        html += '<button class="jf-episode-row" data-jf-idx="' + i + '" type="button">' +
+          '<div class="jf-episode-thumb">' +
+            (imgUrl ? '<img src="' + escapeHtml(imgUrl) + '" alt="" loading="lazy">' : '<span>🎬</span>') +
+            (pct > 2 ? '<div class="jf-progress-bar"><div class="jf-progress-fill" style="width:' + pct + '%;"></div></div>' : '') +
+          '</div>' +
+          '<div class="jf-card-meta" style="padding:0;flex:1;">' +
+            '<div class="jf-card-title">' + escapeHtml(epCode + ' · ' + (ep.Name || 'Episodio')) + '</div>' +
+            '<div class="jf-card-sub">' + escapeHtml(dur || ep.SeriesName || 'Episodio') + '</div>' +
+          '</div>' +
+        '</button>';
+      }
+      html += '</div>';
+    } else if (isAllAudio) {
+      html += '<div class="jf-list-grid">';
+      for (let t = 0; t < items.length; t++) {
+        const trItem = items[t];
+        const norm = jfCurrentViewTracks[t];
+        const isAct = currentJfTrack && currentJfTrack.id === trItem.Id;
+        const durStr = formatTicksDuration(trItem.RunTimeTicks);
+        const trackNum = trItem.IndexNumber ? String(trItem.IndexNumber) : String(t + 1);
+        html += '<button class="jf-track-row' + (isAct ? ' active' : '') + '" data-jf-idx="' + t + '" data-jf-track="' + escapeHtml(trItem.Id) + '" data-jf-num="' + escapeHtml(trackNum) + '" type="button">' +
+          '<span class="drive-track-num">' + (isAct ? '▶' : escapeHtml(trackNum)) + '</span>' +
+          '<div class="drive-track-meta">' +
+            '<div class="drive-track-name">' + escapeHtml(norm.name) + '</div>' +
+            '<div class="drive-track-folder">' + escapeHtml(norm.artist + (norm.album ? ' · ' + norm.album : '')) + '</div>' +
+          '</div>' +
+          (durStr ? '<span class="jf-track-dur">' + escapeHtml(durStr) + '</span>' : '') +
+        '</button>';
+      }
+      html += '</div>';
+    } else {
+      // Mixed or Grid (Movies, Series, Seasons, Albums, Artists, Playlists, Resume, Search)
+      const gridVideosAndFolders = [];
+      const searchAudios = [];
+      for (let k = 0; k < items.length; k++) {
+        if (items[k].Type === 'Audio') {
+          searchAudios.push({ item: items[k], origIdx: k });
+        } else {
+          gridVideosAndFolders.push({ item: items[k], origIdx: k });
+        }
+      }
+
+      if (gridVideosAndFolders.length > 0) {
+        const usePoster = gridVideosAndFolders.some(function(x) {
+          return x.item.Type === 'Movie' || x.item.Type === 'Series' || x.item.Type === 'Episode' || x.item.Type === 'Season';
+        });
+        html += '<div class="' + (usePoster ? 'jf-poster-grid' : 'jf-square-grid') + '">';
+        for (let g = 0; g < gridVideosAndFolders.length; g++) {
+          const entry = gridVideosAndFolders[g];
+          const it = entry.item;
+          const img = getJfImageUrl(it, 340);
+          const pct = (it.UserData && typeof it.UserData.PlayedPercentage === 'number')
+            ? Math.min(100, Math.round(it.UserData.PlayedPercentage))
+            : 0;
+          let fallbackIcon = '🎬';
+          let subText = it.ProductionYear ? String(it.ProductionYear) : '';
+          let badgeText = '';
+
+          if (it.Type === 'Series') {
+            fallbackIcon = '📺';
+            badgeText = 'Serie';
+          } else if (it.Type === 'Season') {
+            fallbackIcon = '📺';
+          } else if (it.Type === 'Episode') {
+            fallbackIcon = '▶';
+            badgeText = 'T' + (it.ParentIndexNumber || 1) + 'E' + (it.IndexNumber || 1);
+            subText = it.SeriesName || formatRuntimeMinutes(it.RunTimeTicks);
+          } else if (it.Type === 'MusicAlbum') {
+            fallbackIcon = '💿';
+            subText = it.AlbumArtist || (it.ProductionYear ? String(it.ProductionYear) : 'Álbum');
+          } else if (it.Type === 'MusicArtist') {
+            fallbackIcon = '🎤';
+            subText = 'Artista';
+          } else if (it.Type === 'Playlist') {
+            fallbackIcon = '📋';
+            subText = 'Playlist';
+          } else if (it.Type === 'Movie') {
+            const rt = formatRuntimeMinutes(it.RunTimeTicks);
+            subText = [it.ProductionYear ? String(it.ProductionYear) : '', rt].filter(Boolean).join(' · ');
+          }
+
+          html += '<button class="jf-media-card" data-jf-idx="' + entry.origIdx + '" type="button">' +
+            '<div class="' + (usePoster ? 'jf-poster-wrap' : 'jf-square-wrap') + '">' +
+              (img
+                ? '<img class="jf-card-img" src="' + escapeHtml(img) + '" alt="" loading="lazy">'
+                : '<div class="jf-card-fallback">' + fallbackIcon + '</div>') +
+              (badgeText ? '<span class="jf-card-badge">' + escapeHtml(badgeText) + '</span>' : '') +
+              (pct > 2 ? '<div class="jf-progress-bar"><div class="jf-progress-fill" style="width:' + pct + '%;"></div></div>' : '') +
+            '</div>' +
+            '<div class="jf-card-meta">' +
+              '<div class="jf-card-title">' + escapeHtml(it.Name || 'Sin título') + '</div>' +
+              '<div class="jf-card-sub">' + escapeHtml(subText || ' ') + '</div>' +
+            '</div>' +
+          '</button>';
+        }
+        html += '</div>';
+      }
+
+      if (searchAudios.length > 0) {
+        if (gridVideosAndFolders.length > 0) {
+          html += '<div style="margin:14px 0 8px 0;font-size:12px;font-weight:700;color:var(--label-tertiary);text-transform:uppercase;">Canciones</div>';
+        }
+        html += '<div class="jf-list-grid">';
+        for (let a = 0; a < searchAudios.length; a++) {
+          const entryA = searchAudios[a];
+          const trA = entryA.item;
+          const normA = normalizeJfTrackItem(trA, '');
+          const isActA = currentJfTrack && currentJfTrack.id === trA.Id;
+          const durA = formatTicksDuration(trA.RunTimeTicks);
+          html += '<button class="jf-track-row' + (isActA ? ' active' : '') + '" data-jf-idx="' + entryA.origIdx + '" data-jf-track="' + escapeHtml(trA.Id) + '" data-jf-num="' + (a + 1) + '" type="button">' +
+            '<span class="drive-track-num">' + (isActA ? '▶' : (a + 1)) + '</span>' +
+            '<div class="drive-track-meta">' +
+              '<div class="drive-track-name">' + escapeHtml(normA.name) + '</div>' +
+              '<div class="drive-track-folder">' + escapeHtml(normA.artist + (normA.album ? ' · ' + normA.album : '')) + '</div>' +
+            '</div>' +
+            (durA ? '<span class="jf-track-dur">' + escapeHtml(durA) + '</span>' : '') +
+          '</button>';
+        }
+        html += '</div>';
+      }
+    }
+
+    jfContent.innerHTML = html;
+
+    // Fallback visual si falla alguna portada
+    jfContent.querySelectorAll('.jf-card-img, .jf-episode-thumb img').forEach(function(imgEl) {
+      imgEl.addEventListener('error', function() {
+        const parent = imgEl.parentNode;
+        if (parent) {
+          imgEl.style.display = 'none';
+          const fb = document.createElement('div');
+          fb.className = 'jf-card-fallback';
+          fb.textContent = '🎬';
+          parent.appendChild(fb);
+        }
+      });
+    });
+
+    // Click en tarjetas/filas
+    jfContent.querySelectorAll('[data-jf-idx]').forEach(function(el) {
+      el.addEventListener('click', function() {
+        const idx = parseInt(el.getAttribute('data-jf-idx'), 10);
+        const item = jfLoadedItems[idx];
+        if (!item) return;
+        handleJfItemClick(item);
+      });
+    });
+  }
+
+  function handleJfItemClick(item) {
+    if (!item) return;
+
+    if (item.Type === 'Series') {
+      jfActiveQuery = '';
+      if (inputJfSearch) inputJfSearch.value = '';
+      jfNavStack.push({ kind: 'seasons', id: item.Id, title: item.Name || 'Serie' });
+      loadJfCurrentView(0, false);
+      return;
+    }
+
+    if (item.Type === 'Season') {
+      const parentTop = jfNavStack.length > 0 ? jfNavStack[jfNavStack.length - 1] : null;
+      const seriesId = item.SeriesId || (parentTop ? parentTop.id : '');
+      const baseName = item.SeriesName || (parentTop ? parentTop.title : '');
+      jfNavStack.push({
+        kind: 'episodes',
+        id: item.Id,
+        seriesId: seriesId,
+        title: baseName ? (baseName + ' · ' + item.Name) : item.Name
+      });
+      loadJfCurrentView(0, false);
+      return;
+    }
+
+    if (item.Type === 'MusicAlbum') {
+      jfActiveQuery = '';
+      if (inputJfSearch) inputJfSearch.value = '';
+      jfNavStack.push({ kind: 'album', id: item.Id, title: item.Name || 'Álbum' });
+      loadJfCurrentView(0, false);
+      return;
+    }
+
+    if (item.Type === 'MusicArtist') {
+      jfActiveQuery = '';
+      if (inputJfSearch) inputJfSearch.value = '';
+      jfNavStack.push({ kind: 'artist', id: item.Id, title: item.Name || 'Artista' });
+      loadJfCurrentView(0, false);
+      return;
+    }
+
+    if (item.Type === 'Playlist') {
+      jfActiveQuery = '';
+      if (inputJfSearch) inputJfSearch.value = '';
+      jfNavStack.push({ kind: 'playlist', id: item.Id, title: item.Name || 'Playlist' });
+      loadJfCurrentView(0, false);
+      return;
+    }
+
+    if (item.Type === 'Audio') {
+      const top = jfNavStack.length > 0 ? jfNavStack[jfNavStack.length - 1] : null;
+      const ctxType = top ? top.kind : 'songs';
+      const ctxId = top ? top.id : '';
+      const norm = normalizeJfTrackItem(item, top ? top.title : '');
+
+      if (isRemoteMode) {
+        if (modalJellyfin) modalJellyfin.style.display = 'none';
+        elRemoteTrackTitle.textContent = norm.name;
+        elRemoteTrackStatus.textContent = 'Reproduciendo en Jellyfin del iPad...';
+        elRemoteTrackStatus.style.color = '#64d2ff';
+        sendSyncPayload({
+          type: 'cmd',
+          action: 'jf_play_track',
+          trackId: norm.id,
+          contextType: ctxType,
+          contextId: ctxId,
+          title: norm.name,
+          artist: norm.artist,
+          album: norm.album,
+          albumId: norm.albumId,
+          runTimeTicks: norm.runTimeTicks
+        });
+      } else {
+        const list = jfCurrentViewTracks.length > 0 ? jfCurrentViewTracks : [norm];
+        buildJfQueueAndPlay(list, norm.id, jfShuffle, false, { type: ctxType, id: ctxId, name: norm.album || 'Jellyfin' });
+      }
+      return;
+    }
+
+    if (item.Type === 'Movie' || item.Type === 'Episode' || item.MediaType === 'Video') {
+      if (isRemoteMode) {
+        if (modalJellyfin) modalJellyfin.style.display = 'none';
+        elRemoteTrackStatus.textContent = 'Abriendo "' + (item.Name || 'video') + '" en el iPad...';
+        elRemoteTrackStatus.style.color = '#64d2ff';
+        sendSyncPayload({
+          type: 'cmd',
+          action: 'jf_play_video',
+          itemId: item.Id
+        });
+      } else {
+        openJfVideoPlayer(item);
+      }
+    }
+  }
+
+  function buildJfVideoStreamUrl(state, quality, subtitleIdx) {
+    if (!state || !jfAuth || !jfAuth.serverUrl || !jfAuth.token) return '';
+    const itemId = state.itemId;
+    const mediaSourceId = state.mediaSourceId || itemId;
+    const playSessionId = state.playSessionId || '';
+
+    if (quality === 'direct') {
+      return jfAuth.serverUrl + '/Videos/' + encodeURIComponent(itemId) +
+        '/stream.mp4?Static=true&MediaSourceId=' + encodeURIComponent(mediaSourceId) +
+        '&api_key=' + encodeURIComponent(jfAuth.token);
+    }
+
+    const is480 = quality === '480p';
+    const maxW = is480 ? 854 : 1280;
+    const maxH = is480 ? 480 : 720;
+    const maxBitrate = is480 ? 1800000 : 4000000;
+
+    let url = jfAuth.serverUrl + '/Videos/' + encodeURIComponent(itemId) +
+      '/master.m3u8?MediaSourceId=' + encodeURIComponent(mediaSourceId) +
+      '&PlaySessionId=' + encodeURIComponent(playSessionId) +
+      '&DeviceId=' + encodeURIComponent(jfDeviceId) +
+      '&api_key=' + encodeURIComponent(jfAuth.token) +
+      '&VideoCodec=h264&AudioCodec=aac&VideoBitDepth=8&Profile=high&Level=41' +
+      '&AudioChannels=2&TranscodingMaxAudioChannels=2&SegmentContainer=ts&MinSegments=1&BreakOnNonKeyFrames=true' +
+      '&MaxWidth=' + maxW + '&MaxHeight=' + maxH + '&MaxStreamingBitrate=' + maxBitrate;
+
+    if (typeof subtitleIdx === 'number' && subtitleIdx >= 0) {
+      url += '&SubtitleStreamIndex=' + subtitleIdx + '&SubtitleMethod=Encode';
+    }
+    return url;
+  }
+
+  function loadVideoWithCurrentSettings(seekSeconds) {
+    if (!jfCurrentVideoState || !jfVideoEl) return;
+    const q = jfVideoQuality ? jfVideoQuality.value : '720p';
+    const subIdx = jfVideoSubs ? parseInt(jfVideoSubs.value, 10) : -1;
+    const src = buildJfVideoStreamUrl(jfCurrentVideoState, q, isNaN(subIdx) ? -1 : subIdx);
+    if (!src) return;
+
+    pendingVideoSeekSec = seekSeconds || 0;
+    if (jfVideoStatus) {
+      jfVideoStatus.textContent = 'Cargando video (' + q + ')...';
+      jfVideoStatus.style.display = 'block';
+    }
+    jfVideoEl.src = src;
+    jfVideoEl.load();
+    const p = jfVideoEl.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(function() {});
+    }
+  }
+
+  function openJfVideoPlayer(item) {
+    if (!item || !jfAuth || !jfAuth.token || !modalJfVideo) return;
+
+    // Pausar audio de fondo antes de reproducir película/serie
+    if (isPlaying) {
+      if (audioMode === 'drive') {
+        pauseDriveStream();
+      } else if (audioMode === 'jellyfin') {
+        pauseJfAudioStream();
+      } else {
+        stopStream();
+      }
+    }
+
+    if (modalJellyfin) modalJellyfin.style.display = 'none';
+    modalJfVideo.style.display = 'flex';
+
+    let titleText = item.Name || 'Video Jellyfin';
+    if (item.Type === 'Episode' && item.SeriesName) {
+      titleText = item.SeriesName + ' · T' + (item.ParentIndexNumber || 1) + 'E' + (item.IndexNumber || 1) + ' · ' + titleText;
+    }
+    if (jfVideoTitle) jfVideoTitle.textContent = titleText;
+    if (jfVideoOpenWeb) {
+      jfVideoOpenWeb.href = jfAuth.serverUrl + '/web/index.html#!/details?id=' + encodeURIComponent(item.Id);
+    }
+    if (jfVideoStatus) {
+      jfVideoStatus.textContent = 'Preparando reproducción...';
+      jfVideoStatus.style.display = 'block';
+    }
+    if (jfVideoResumeBar) jfVideoResumeBar.style.display = 'none';
+
+    const resumeTicks = (item.UserData && item.UserData.PlaybackPositionTicks) ? item.UserData.PlaybackPositionTicks : 0;
+    const resumeSec = resumeTicks > 300000000 ? Math.floor(resumeTicks / 10000000) : 0;
+
+    jfCurrentVideoState = {
+      itemId: item.Id,
+      mediaSourceId: item.Id,
+      playSessionId: 'ps-' + Date.now(),
+      resumeSec: resumeSec
+    };
+
+    jfApiFetch('/Items/' + encodeURIComponent(item.Id) + '/PlaybackInfo?UserId=' + encodeURIComponent(jfAuth.userId), {
+      method: 'POST',
+      body: { UserId: jfAuth.userId }
+    })
+      .then(function(info) {
+        if (!jfCurrentVideoState || jfCurrentVideoState.itemId !== item.Id) return;
+        const ms = (info && Array.isArray(info.MediaSources) && info.MediaSources.length > 0) ? info.MediaSources[0] : null;
+        if (ms && ms.Id) jfCurrentVideoState.mediaSourceId = ms.Id;
+        if (info && info.PlaySessionId) jfCurrentVideoState.playSessionId = info.PlaySessionId;
+
+        if (jfVideoSubs) {
+          let subHtml = '<option value="-1">Sin subtítulos</option>';
+          const streams = (ms && Array.isArray(ms.MediaStreams)) ? ms.MediaStreams : [];
+          for (let s = 0; s < streams.length; s++) {
+            const st = streams[s];
+            if (st.Type === 'Subtitle') {
+              const label = st.DisplayTitle || st.Language || ('Subtítulo #' + st.Index);
+              subHtml += '<option value="' + st.Index + '">' + escapeHtml(label) + '</option>';
+            }
+          }
+          jfVideoSubs.innerHTML = subHtml;
+        }
+
+        if (resumeSec > 30 && jfVideoResumeBar && jfVideoResumeText) {
+          jfVideoResumeText.textContent = 'Visto hasta ' + formatTicksDuration(resumeTicks);
+          jfVideoResumeBar.style.display = 'flex';
+        }
+
+        loadVideoWithCurrentSettings(0);
+      })
+      .catch(function(err) {
+        console.error('PlaybackInfo error:', err);
+        if (jfCurrentVideoState && jfCurrentVideoState.itemId === item.Id) {
+          loadVideoWithCurrentSettings(0);
+        }
+      });
+  }
+
+  function closeJfVideoPlayer() {
+    const st = jfCurrentVideoState;
+    jfCurrentVideoState = null;
+    pendingVideoSeekSec = 0;
+
+    let posTicks = 0;
+    if (jfVideoEl) {
+      if (jfVideoEl.currentTime && !isNaN(jfVideoEl.currentTime)) {
+        posTicks = Math.floor(jfVideoEl.currentTime * 10000000);
+      }
+      jfVideoEl.pause();
+      jfVideoEl.removeAttribute('src');
+      jfVideoEl.load();
+    }
+    if (modalJfVideo) modalJfVideo.style.display = 'none';
+    if (jfVideoResumeBar) jfVideoResumeBar.style.display = 'none';
+    if (jfVideoStatus) jfVideoStatus.style.display = 'none';
+
+    if (st && jfAuth && jfAuth.token) {
+      jfApiFetch('/Sessions/Playing/Stopped', {
+        method: 'POST',
+        body: {
+          ItemId: st.itemId,
+          MediaSourceId: st.mediaSourceId,
+          PlaySessionId: st.playSessionId,
+          PositionTicks: posTicks
+        }
+      }).catch(function() {});
+
+      jfApiFetch('/Videos/ActiveEncodings?deviceId=' + encodeURIComponent(jfDeviceId) +
+        '&playSessionId=' + encodeURIComponent(st.playSessionId), {
+        method: 'DELETE'
+      }).catch(function() {});
+    }
+  }
+
+  if (jfVideoEl) {
+    jfVideoEl.addEventListener('loadedmetadata', function() {
+      if (pendingVideoSeekSec > 0) {
+        const target = pendingVideoSeekSec;
+        pendingVideoSeekSec = 0;
+        try {
+          jfVideoEl.currentTime = target;
+        } catch (e) {}
+      }
+    });
+
+    jfVideoEl.addEventListener('playing', function() {
+      if (jfVideoStatus) jfVideoStatus.style.display = 'none';
+    });
+
+    jfVideoEl.addEventListener('canplay', function() {
+      if (jfVideoStatus) jfVideoStatus.style.display = 'none';
+    });
+
+    jfVideoEl.addEventListener('error', function() {
+      const src = jfVideoEl.getAttribute('src') || '';
+      if (src.indexOf('http') === 0 && jfVideoStatus) {
+        jfVideoStatus.textContent = 'No se pudo reproducir en esta calidad · Prueba 480p o "↗ Web".';
+        jfVideoStatus.style.display = 'block';
+      }
+    });
+  }
+
+  if (btnJfVideoClose) {
+    btnJfVideoClose.addEventListener('click', closeJfVideoPlayer);
+  }
+  if (jfVideoQuality) {
+    jfVideoQuality.addEventListener('change', function() {
+      const cur = (jfVideoEl && jfVideoEl.currentTime) ? Math.floor(jfVideoEl.currentTime) : 0;
+      loadVideoWithCurrentSettings(cur);
+    });
+  }
+  if (jfVideoSubs) {
+    jfVideoSubs.addEventListener('change', function() {
+      const cur = (jfVideoEl && jfVideoEl.currentTime) ? Math.floor(jfVideoEl.currentTime) : 0;
+      loadVideoWithCurrentSettings(cur);
+    });
+  }
+  if (btnJfVideoResume) {
+    btnJfVideoResume.addEventListener('click', function() {
+      if (!jfCurrentVideoState || !jfCurrentVideoState.resumeSec) return;
+      const target = jfCurrentVideoState.resumeSec;
+      if (jfVideoResumeBar) jfVideoResumeBar.style.display = 'none';
+      if (jfVideoEl && jfVideoEl.readyState >= 1) {
+        try {
+          jfVideoEl.currentTime = target;
+          jfVideoEl.play();
+        } catch (e) {
+          pendingVideoSeekSec = target;
+        }
+      } else {
+        pendingVideoSeekSec = target;
+      }
+    });
+  }
+  if (btnJfVideoDismissResume) {
+    btnJfVideoDismissResume.addEventListener('click', function() {
+      if (jfVideoResumeBar) jfVideoResumeBar.style.display = 'none';
+    });
+  }
+
+  function openJellyfinModal() {
+    updateJfAuthUI();
+    updateJfShuffleUI();
+    if (modalJellyfin) modalJellyfin.style.display = 'flex';
+    const hasAuth = Boolean(jfAuth && jfAuth.token && jfAuth.serverUrl);
+    if (hasAuth && jfLoadedItems.length === 0) {
+      loadJfCurrentView(0, false);
+    } else if (!hasAuth && isRemoteMode && !hasRequestedJfAuth) {
+      hasRequestedJfAuth = true;
+      sendSyncPayload({ type: 'cmd', action: 'get_jf_auth' });
+    }
+  }
+
+  const btnJellyfinTile = document.getElementById('btn-jellyfin-tile');
+  if (btnJellyfinTile) {
+    btnJellyfinTile.addEventListener('click', openJellyfinModal);
+  }
+  const btnRemoteJellyfin = document.getElementById('btn-remote-jellyfin');
+  if (btnRemoteJellyfin) {
+    btnRemoteJellyfin.addEventListener('click', openJellyfinModal);
+  }
+  const btnRemoteJellyfinTile = document.getElementById('btn-remote-jellyfin-tile');
+  if (btnRemoteJellyfinTile) {
+    btnRemoteJellyfinTile.addEventListener('click', openJellyfinModal);
+  }
+
+  if (btnJfSettings) {
+    btnJfSettings.addEventListener('click', function() {
+      if (!jfAuthPanel) return;
+      const isHidden = jfAuthPanel.style.display === 'none';
+      jfAuthPanel.style.display = isHidden ? 'block' : 'none';
+    });
+  }
+
+  if (btnJfLogin) {
+    btnJfLogin.addEventListener('click', function() {
+      loginJellyfin(
+        inputJfUrl ? inputJfUrl.value : 'https://jellyfin.jifacorp.cl',
+        inputJfUser ? inputJfUser.value : '',
+        inputJfPass ? inputJfPass.value : ''
+      );
+    });
+  }
+
+  if (inputJfPass) {
+    inputJfPass.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        loginJellyfin(
+          inputJfUrl ? inputJfUrl.value : 'https://jellyfin.jifacorp.cl',
+          inputJfUser ? inputJfUser.value : '',
+          inputJfPass.value
+        );
+      }
+    });
+  }
+
+  if (btnJfRefresh) {
+    btnJfRefresh.addEventListener('click', function() {
+      loadJfCurrentView(0, false);
+    });
+  }
+
+  if (btnJfLogout) {
+    btnJfLogout.addEventListener('click', function() {
+      const prevUrl = (jfAuth && jfAuth.serverUrl) ? jfAuth.serverUrl : 'https://jellyfin.jifacorp.cl';
+      saveJfAuth(null);
+      jfLoadedItems = [];
+      jfCurrentViewTracks = [];
+      jfNavStack = [];
+      if (inputJfUrl) inputJfUrl.value = prevUrl;
+      if (jfAuthStatus) {
+        jfAuthStatus.textContent = 'Sesión cerrada.';
+        jfAuthStatus.style.color = 'rgba(235, 235, 245, 0.6)';
+      }
+      if (!isRemoteMode) publishState();
+    });
+  }
+
+  if (jfTabs) {
+    jfTabs.querySelectorAll('.filter-pill').forEach(function(pill) {
+      pill.addEventListener('click', function() {
+        jfTabs.querySelectorAll('.filter-pill').forEach(function(p) { p.classList.remove('active'); });
+        pill.classList.add('active');
+        activeJfTab = pill.getAttribute('data-jftab') || 'movies';
+        jfNavStack = [];
+        jfActiveQuery = '';
+        if (inputJfSearch) inputJfSearch.value = '';
+        loadJfCurrentView(0, false);
+      });
+    });
+  }
+
+  if (jfMusicSubtabs) {
+    jfMusicSubtabs.querySelectorAll('.jf-subtab-pill').forEach(function(pill) {
+      pill.addEventListener('click', function() {
+        jfMusicSubtabs.querySelectorAll('.jf-subtab-pill').forEach(function(p) { p.classList.remove('active'); });
+        pill.classList.add('active');
+        activeJfMusicSub = pill.getAttribute('data-jfmusicsub') || 'albums';
+        jfNavStack = [];
+        jfActiveQuery = '';
+        if (inputJfSearch) inputJfSearch.value = '';
+        loadJfCurrentView(0, false);
+      });
+    });
+  }
+
+  if (btnJfBack) {
+    btnJfBack.addEventListener('click', function() {
+      if (jfNavStack.length > 0) {
+        jfNavStack.pop();
+        loadJfCurrentView(0, false);
+      }
+    });
+  }
+
+  if (inputJfSearch) {
+    inputJfSearch.addEventListener('input', function() {
+      if (jfSearchTimer) clearTimeout(jfSearchTimer);
+      const val = String(inputJfSearch.value || '').trim();
+      jfSearchTimer = setTimeout(function() {
+        jfActiveQuery = val;
+        loadJfCurrentView(0, false);
+      }, 360);
+    });
+  }
+
+  if (btnJfPlayAll) {
+    btnJfPlayAll.addEventListener('click', function() {
+      if (jfCurrentViewTracks.length === 0) return;
+      const top = jfNavStack.length > 0 ? jfNavStack[jfNavStack.length - 1] : null;
+      if (isRemoteMode) {
+        if (modalJellyfin) modalJellyfin.style.display = 'none';
+        elRemoteTrackStatus.textContent = 'Iniciando música Jellyfin en el iPad...';
+        elRemoteTrackStatus.style.color = '#64d2ff';
+        sendSyncPayload({
+          type: 'cmd',
+          action: 'jf_play_playlist',
+          contextType: top ? top.kind : 'songs',
+          contextId: top ? top.id : '',
+          name: top ? top.title : 'Música Jellyfin',
+          shuffle: jfShuffle
+        });
+      } else {
+        buildJfQueueAndPlay(jfCurrentViewTracks, null, jfShuffle, false, {
+          type: top ? top.kind : 'songs',
+          id: top ? top.id : '',
+          name: top ? top.title : 'Música Jellyfin'
+        });
+      }
+    });
+  }
+
+  if (btnJfShuffleAll) {
+    btnJfShuffleAll.addEventListener('click', function() {
+      if (isRemoteMode) {
+        jfShuffle = !jfShuffle;
+        updateJfShuffleUI();
+        sendSyncPayload({ type: 'cmd', action: 'jf_toggle_shuffle' });
+      } else {
+        toggleJfShuffleState();
+      }
+    });
+  }
+
+  if (btnJfLoadMore) {
+    btnJfLoadMore.addEventListener('click', function() {
+      loadJfCurrentView(jfLoadedItems.length, true);
+    });
+  }
+
+  // ==========================================
   // 6. HOGAR INTELIGENTE (APPLE HOME)
   // ==========================================
-  const deviceTiles = document.querySelectorAll('#dashboard-view .home-tile');
+  const deviceTiles = document.querySelectorAll('#dashboard-view .home-tile[data-device]');
   const elCount = document.getElementById('active-devices-count');
 
   function getDevicesStateMap() {
     const map = {};
     deviceTiles.forEach(function(tile) {
       const id = tile.getAttribute('data-device');
-      map[id] = tile.classList.contains('on');
+      if (id) map[id] = tile.classList.contains('on');
     });
     return map;
   }
 
   function updateDeviceCount() {
-    const active = document.querySelectorAll('#dashboard-view .home-tile.on').length;
+    const active = document.querySelectorAll('#dashboard-view .home-tile[data-device].on').length;
     elCount.textContent = active + (active === 1 ? ' encendido' : ' encendidos');
   }
 
@@ -1832,19 +3274,62 @@
     });
   }
 
+  function fetchJfQueueForRemoteCommand(contextType, contextId, fallbackTrack, startTrackId, forceShuffle) {
+    if (!jfAuth || !jfAuth.token || !jfAuth.userId) return;
+    const uid = encodeURIComponent(jfAuth.userId);
+    let path = '/Users/' + uid + '/Items?IncludeItemTypes=Audio&Recursive=true&SortBy=SortName&Limit=80';
+    if (contextType === 'album' && contextId) {
+      path = '/Users/' + uid + '/Items?ParentId=' + encodeURIComponent(contextId) + '&IncludeItemTypes=Audio&Recursive=true&SortBy=ParentIndexNumber,IndexNumber,SortName&Limit=200';
+    } else if (contextType === 'playlist' && contextId) {
+      path = '/Playlists/' + encodeURIComponent(contextId) + '/Items?UserId=' + uid + '&Limit=200';
+    }
+
+    jfApiFetch(path)
+      .then(function(data) {
+        const raw = (data && Array.isArray(data.Items)) ? data.Items : [];
+        const tracks = raw
+          .filter(function(it) { return it.Type === 'Audio'; })
+          .map(function(it) { return normalizeJfTrackItem(it, fallbackTrack ? fallbackTrack.album : ''); });
+        if (tracks.length > 0) {
+          buildJfQueueAndPlay(tracks, startTrackId, forceShuffle, true, { type: contextType || 'songs', id: contextId || '', name: 'Jellyfin' });
+        } else if (fallbackTrack) {
+          buildJfQueueAndPlay([fallbackTrack], fallbackTrack.id, forceShuffle, true);
+        }
+      })
+      .catch(function() {
+        if (fallbackTrack) {
+          buildJfQueueAndPlay([fallbackTrack], fallbackTrack.id, forceShuffle, true);
+        }
+      });
+  }
+
   function publishState() {
     if (isRemoteMode) return;
     const isDrive = audioMode === 'drive' && Boolean(currentDriveTrack);
+    const isJf = audioMode === 'jellyfin' && Boolean(currentJfTrack);
+    let sName = currentStation.name;
+    let sSub = currentStation.dial + ' · ' + currentStation.sub;
+    if (isDrive) {
+      sName = currentDriveTrack.title;
+      sSub = getDriveSubtitle();
+    } else if (isJf) {
+      sName = currentJfTrack.name;
+      sSub = getJfTrackSubtitle();
+    }
+
     sendSyncPayload({
       type: 'state',
       audioMode: audioMode,
       stationId: currentStationId,
-      stationName: isDrive ? currentDriveTrack.title : currentStation.name,
-      stationSub: isDrive ? getDriveSubtitle() : (currentStation.dial + ' · ' + currentStation.sub),
+      stationName: sName,
+      stationSub: sSub,
       driveTrackId: currentDriveTrack ? currentDriveTrack.id : '',
       drivePlaylistId: activeDrivePlaylistId,
       driveShuffle: driveShuffle,
       hasDriveConfig: Boolean(driveConfig.folderId && driveConfig.apiKey),
+      jfTrackId: currentJfTrack ? currentJfTrack.id : '',
+      jfShuffle: jfShuffle,
+      hasJfAuth: Boolean(jfAuth && jfAuth.token && jfAuth.serverUrl),
       recentIds: recentIds,
       isPlaying: isPlaying,
       status: lastStatusText,
@@ -1886,6 +3371,40 @@
       playPrevDriveTrack(true);
     } else if (msg.action === 'drive_toggle_shuffle') {
       toggleDriveShuffleState();
+    } else if (msg.action === 'get_jf_auth') {
+      if (jfAuth && jfAuth.token && jfAuth.serverUrl) {
+        sendSyncPayload({ type: 'jf_auth', auth: jfAuth });
+      }
+    } else if (msg.action === 'set_jf_auth' && msg.auth && msg.auth.token) {
+      saveJfAuth(msg.auth);
+      publishState();
+    } else if (msg.action === 'jf_play_track' && msg.trackId) {
+      const fbTrack = {
+        id: msg.trackId,
+        name: msg.title || 'Canción Jellyfin',
+        artist: msg.artist || 'Jellyfin',
+        album: msg.album || '',
+        albumId: msg.albumId || msg.trackId,
+        runTimeTicks: msg.runTimeTicks || 0
+      };
+      fetchJfQueueForRemoteCommand(msg.contextType || 'songs', msg.contextId || '', fbTrack, msg.trackId, jfShuffle);
+    } else if (msg.action === 'jf_play_playlist') {
+      const shuf = typeof msg.shuffle === 'boolean' ? msg.shuffle : jfShuffle;
+      fetchJfQueueForRemoteCommand(msg.contextType || 'songs', msg.contextId || '', null, null, shuf);
+    } else if (msg.action === 'jf_play_video' && msg.itemId) {
+      if (jfAuth && jfAuth.token && jfAuth.userId) {
+        jfApiFetch('/Users/' + encodeURIComponent(jfAuth.userId) + '/Items/' + encodeURIComponent(msg.itemId))
+          .then(function(item) {
+            if (item) openJfVideoPlayer(item);
+          })
+          .catch(function() {});
+      }
+    } else if (msg.action === 'jf_next') {
+      playNextJfTrack(true);
+    } else if (msg.action === 'jf_prev') {
+      playPrevJfTrack(true);
+    } else if (msg.action === 'jf_toggle_shuffle') {
+      toggleJfShuffleState();
     } else if (msg.action === 'play_station' && msg.stationId) {
       if (selectStationById(msg.stationId, true)) {
         startStream(true);
@@ -1894,6 +3413,8 @@
       if (isPlaying) {
         if (audioMode === 'drive') {
           pauseDriveStream();
+        } else if (audioMode === 'jellyfin') {
+          pauseJfAudioStream();
         } else {
           stopStream();
         }
@@ -1905,6 +3426,8 @@
     } else if (msg.action === 'pause') {
       if (audioMode === 'drive') {
         pauseDriveStream();
+      } else if (audioMode === 'jellyfin') {
+        pauseJfAudioStream();
       } else {
         stopStream();
       }
@@ -1924,7 +3447,7 @@
   const elRemoteTrackStatus = document.getElementById('remote-track-status');
   const elRemotePlayBtn = document.getElementById('remote-btn-play');
   const elRemotePlayLabel = document.getElementById('remote-play-label');
-  const remoteDeviceTiles = document.querySelectorAll('.remote-device');
+  const remoteDeviceTiles = document.querySelectorAll('.remote-device[data-device]');
 
   function renderRemoteRecents(idsList, activeId) {
     if (!elRemoteRecentGrid) return;
@@ -1961,24 +3484,48 @@
   const elRemotePrevBtn = document.getElementById('remote-btn-prev');
   const elRemoteNextBtn = document.getElementById('remote-btn-next');
   const elRemoteShuffleBtn = document.getElementById('remote-btn-shuffle');
+  let remoteHostAudioMode = 'radio';
+
+  function updateRemoteTransportButtons() {
+    const showSkip = remoteHostAudioMode === 'drive' || remoteHostAudioMode === 'jellyfin';
+    if (elRemotePrevBtn) elRemotePrevBtn.style.display = showSkip ? 'inline-block' : 'none';
+    if (elRemoteNextBtn) elRemoteNextBtn.style.display = showSkip ? 'inline-block' : 'none';
+    if (elRemoteShuffleBtn) {
+      elRemoteShuffleBtn.style.display = showSkip ? 'block' : 'none';
+      const isShuf = remoteHostAudioMode === 'jellyfin' ? jfShuffle : driveShuffle;
+      elRemoteShuffleBtn.textContent = isShuf ? '🔀 Aleatorio: Activado' : '🔀 Aleatorio: Desactivado';
+      if (isShuf) {
+        elRemoteShuffleBtn.classList.add('active');
+      } else {
+        elRemoteShuffleBtn.classList.remove('active');
+      }
+    }
+  }
 
   function applyStateToRemoteUI(state) {
     if (!state) return;
-    const isDrive = state.audioMode === 'drive';
-
-    if (elRemotePrevBtn) elRemotePrevBtn.style.display = isDrive ? 'inline-block' : 'none';
-    if (elRemoteNextBtn) elRemoteNextBtn.style.display = isDrive ? 'inline-block' : 'none';
-    if (elRemoteShuffleBtn) elRemoteShuffleBtn.style.display = isDrive ? 'block' : 'none';
+    remoteHostAudioMode = state.audioMode || 'radio';
+    const isDrive = remoteHostAudioMode === 'drive';
+    const isJf = remoteHostAudioMode === 'jellyfin';
 
     if (typeof state.driveShuffle === 'boolean') {
       driveShuffle = state.driveShuffle;
       updateShuffleButtonsUI();
     }
+    if (typeof state.jfShuffle === 'boolean') {
+      jfShuffle = state.jfShuffle;
+    }
+    updateRemoteTransportButtons();
+
     if (state.driveTrackId && driveTracksMap[state.driveTrackId]) {
       currentDriveTrack = driveTracksMap[state.driveTrackId];
     }
     if (state.hasDriveConfig && (!driveConfig.folderId || !driveConfig.apiKey)) {
       sendSyncPayload({ type: 'cmd', action: 'get_drive_config' });
+    }
+    if (state.hasJfAuth && (!jfAuth || !jfAuth.token) && !hasRequestedJfAuth) {
+      hasRequestedJfAuth = true;
+      sendSyncPayload({ type: 'cmd', action: 'get_jf_auth' });
     }
 
     if (state.stationId && STATIONS_MAP[state.stationId]) {
@@ -2002,7 +3549,7 @@
       elRemotePlayLabel.textContent = 'Reproducir en iPad';
     }
 
-    renderRemoteRecents(recentIds, isDrive ? '' : currentStationId);
+    renderRemoteRecents(recentIds, (isDrive || isJf) ? '' : currentStationId);
 
     if (state.devices) {
       remoteDeviceTiles.forEach(function(tile) {
@@ -2060,6 +3607,11 @@
             if (inputDriveApiKey) inputDriveApiKey.value = msg.apiKey;
             scanGoogleDriveLibrary(msg.folderId, msg.apiKey);
           }
+        } else if (isRemoteMode && msg.type === 'jf_auth' && msg.auth && msg.auth.token) {
+          saveJfAuth(msg.auth);
+          if (modalJellyfin && modalJellyfin.style.display === 'flex' && jfLoadedItems.length === 0) {
+            loadJfCurrentView(0, false);
+          }
         }
       } catch (e) {}
     };
@@ -2106,21 +3658,21 @@
   if (elRemotePrevBtn) {
     elRemotePrevBtn.addEventListener('click', function() {
       elRemoteTrackStatus.textContent = 'Canción anterior...';
-      sendSyncPayload({ type: 'cmd', action: 'drive_prev' });
+      sendSyncPayload({ type: 'cmd', action: remoteHostAudioMode === 'jellyfin' ? 'jf_prev' : 'drive_prev' });
     });
   }
 
   if (elRemoteNextBtn) {
     elRemoteNextBtn.addEventListener('click', function() {
       elRemoteTrackStatus.textContent = 'Siguiente canción...';
-      sendSyncPayload({ type: 'cmd', action: 'drive_next' });
+      sendSyncPayload({ type: 'cmd', action: remoteHostAudioMode === 'jellyfin' ? 'jf_next' : 'drive_next' });
     });
   }
 
   if (elRemoteShuffleBtn) {
     elRemoteShuffleBtn.addEventListener('click', function() {
       elRemoteTrackStatus.textContent = 'Cambiando modo aleatorio...';
-      sendSyncPayload({ type: 'cmd', action: 'drive_toggle_shuffle' });
+      sendSyncPayload({ type: 'cmd', action: remoteHostAudioMode === 'jellyfin' ? 'jf_toggle_shuffle' : 'drive_toggle_shuffle' });
     });
   }
 
@@ -2205,7 +3757,7 @@
     });
   });
 
-  [modalRadios, modalBluetooth, modalConnect, modalDrive].forEach(function(modal) {
+  [modalRadios, modalBluetooth, modalConnect, modalDrive, modalJellyfin].forEach(function(modal) {
     if (!modal) return;
     modal.addEventListener('click', function(e) {
       if (e.target === modal) {
