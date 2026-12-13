@@ -1951,6 +1951,7 @@
   let jfCurrentViewTracks = [];
   let jfCurrentVideoState = null;
   let pendingVideoSeekSec = 0;
+  let jfWantAutoPlay = false;
 
   function normalizeJfUrl(raw) {
     let s = String(raw || '').trim().replace(/\/+$/, '');
@@ -2368,7 +2369,7 @@
   function buildJfViewPath(startIndex) {
     const uid = encodeURIComponent(jfAuth.userId);
     const start = startIndex || 0;
-    const fields = 'PrimaryImageAspectRatio,BasicSyncInfo,RunTimeTicks,ProductionYear,Album,AlbumId,AlbumArtist,Artists,UserData';
+    const fields = 'PrimaryImageAspectRatio,BasicSyncInfo,RunTimeTicks,ProductionYear,Album,AlbumId,AlbumArtist,Artists,UserData,Container';
 
     if (jfActiveQuery) {
       return '/Users/' + uid + '/Items?SearchTerm=' + encodeURIComponent(jfActiveQuery) +
@@ -2967,6 +2968,28 @@
     });
   }
 
+  function buildJfDirectStreamUrl(itemId, mediaSourceId, container) {
+    if (!jfAuth || !jfAuth.serverUrl || !jfAuth.token) return '';
+    const safeCont = container || 'mp4';
+    const msId = mediaSourceId || itemId;
+    return jfAuth.serverUrl + '/Videos/' + encodeURIComponent(itemId) +
+      '/stream.' + safeCont + '?Static=true&MediaSourceId=' + encodeURIComponent(msId) +
+      '&DeviceId=' + encodeURIComponent(jfDeviceId) +
+      '&api_key=' + encodeURIComponent(jfAuth.token);
+  }
+
+  function tryJfAutoPlayIfWanted() {
+    if (!jfWantAutoPlay || !jfVideoEl || !jfCurrentVideoState) return;
+    if (jfVideoEl.paused) {
+      try {
+        const p = jfVideoEl.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(function() {});
+        }
+      } catch (e) {}
+    }
+  }
+
   function buildJfVideoCandidates(info, itemId, quality, subtitleIdx) {
     if (!jfAuth || !jfAuth.serverUrl || !jfAuth.token) return [];
     const ms = (info && Array.isArray(info.MediaSources) && info.MediaSources.length > 0) ? info.MediaSources[0] : null;
@@ -2976,10 +2999,7 @@
     const vBitrate = Math.max(500000, preset.maxBitrate - 128000);
     const container = getSafeDirectContainer(ms);
 
-    const directUrl = jfAuth.serverUrl + '/Videos/' + encodeURIComponent(itemId) +
-      '/stream.' + container + '?Static=true&MediaSourceId=' + encodeURIComponent(mediaSourceId) +
-      '&DeviceId=' + encodeURIComponent(jfDeviceId) +
-      '&api_key=' + encodeURIComponent(jfAuth.token);
+    const directUrl = buildJfDirectStreamUrl(itemId, mediaSourceId, container);
 
     const transcodingUrl = (ms && ms.TranscodingUrl) ? resolveJfAbsoluteUrl(ms.TranscodingUrl) : '';
 
@@ -3070,14 +3090,15 @@
     }).catch(function() {});
   }
 
-  function loadVideoWithCurrentSettings(seekSeconds, populateSubs) {
+  function loadVideoWithCurrentSettings(seekSeconds, populateSubs, keepPlayingDirect) {
     if (!jfCurrentVideoState || !jfVideoEl || !jfAuth || !jfAuth.token) return;
     const st = jfCurrentVideoState;
     const q = jfVideoQuality ? jfVideoQuality.value : 'direct';
     const subIdxRaw = jfVideoSubs ? parseInt(jfVideoSubs.value, 10) : -1;
     const subIdx = isNaN(subIdxRaw) ? -1 : subIdxRaw;
+    jfWantAutoPlay = true;
 
-    if (st.hasRequestedOnce && st.playSessionId) {
+    if (st.hasRequestedOnce && st.playSessionId && !keepPlayingDirect) {
       stopPreviousJfEncoding(st.playSessionId);
     }
 
@@ -3085,7 +3106,7 @@
     const reqSeq = st.requestSeq;
     st.hasRequestedOnce = true;
 
-    if (jfVideoStatus) {
+    if (!keepPlayingDirect && jfVideoStatus) {
       jfVideoStatus.textContent = 'Negociando formato con Jellyfin...';
       jfVideoStatus.style.display = 'block';
     }
@@ -3111,14 +3132,32 @@
           jfVideoSubs.value = '-1';
         }
 
-        jfCurrentVideoState.candidates = buildJfVideoCandidates(info, st.itemId, q, subIdx);
+        const fullCandidates = buildJfVideoCandidates(info, st.itemId, q, subIdx);
+        if (keepPlayingDirect && jfCurrentVideoState.candidateIdx === 0) {
+          // Mantener reproducción directa iniciada dentro del toque del usuario; agregar fallbacks atrás
+          const currentCand = (jfCurrentVideoState.candidates && jfCurrentVideoState.candidates[0])
+            ? jfCurrentVideoState.candidates[0]
+            : null;
+          const merged = currentCand ? [currentCand] : [];
+          for (let i = 0; i < fullCandidates.length; i++) {
+            if (!currentCand || fullCandidates[i].url !== currentCand.url) {
+              merged.push(fullCandidates[i]);
+            }
+          }
+          jfCurrentVideoState.candidates = merged;
+          return;
+        }
+
+        jfCurrentVideoState.candidates = fullCandidates;
         tryPlayJfVideoCandidate(0, seekSeconds);
       })
       .catch(function(err) {
         console.error('PlaybackInfo error:', err);
         if (!jfCurrentVideoState || jfCurrentVideoState.requestSeq !== reqSeq) return;
-        jfCurrentVideoState.candidates = buildJfVideoCandidates(null, st.itemId, q, subIdx);
-        tryPlayJfVideoCandidate(0, seekSeconds);
+        if (!keepPlayingDirect) {
+          jfCurrentVideoState.candidates = buildJfVideoCandidates(null, st.itemId, q, subIdx);
+          tryPlayJfVideoCandidate(0, seekSeconds);
+        }
       });
   }
 
@@ -3163,24 +3202,35 @@
       jfVideoResumeBar.style.display = 'none';
     }
 
+    const initialContainer = getSafeDirectContainer({ Container: item.Container });
+    const immediateDirectUrl = buildJfDirectStreamUrl(item.Id, item.Id, initialContainer);
+    jfWantAutoPlay = true;
+
     jfCurrentVideoState = {
       itemId: item.Id,
       mediaSourceId: item.Id,
       playSessionId: '',
       resumeSec: resumeSec,
-      candidates: [],
+      candidates: immediateDirectUrl ? [{ label: 'Directo', url: immediateDirectUrl }] : [],
       candidateIdx: 0,
       requestSeq: 0,
       hasRequestedOnce: false
     };
 
-    loadVideoWithCurrentSettings(0, true);
+    // Iniciar Directo (MP4) de forma síncrona dentro del toque para conservar el permiso de autoplay en Safari iOS 12
+    if (immediateDirectUrl) {
+      tryPlayJfVideoCandidate(0, 0);
+      loadVideoWithCurrentSettings(0, true, true);
+    } else {
+      loadVideoWithCurrentSettings(0, true, false);
+    }
   }
 
   function closeJfVideoPlayer() {
     const st = jfCurrentVideoState;
     jfCurrentVideoState = null;
     pendingVideoSeekSec = 0;
+    jfWantAutoPlay = false;
 
     let posTicks = 0;
     if (jfVideoEl) {
@@ -3241,18 +3291,24 @@
           jfVideoEl.currentTime = target;
         } catch (e) {}
       }
+      tryJfAutoPlayIfWanted();
     });
 
-    jfVideoEl.addEventListener('loadeddata', syncJfVideoTextTracks);
+    jfVideoEl.addEventListener('loadeddata', function() {
+      syncJfVideoTextTracks();
+      tryJfAutoPlayIfWanted();
+    });
 
     jfVideoEl.addEventListener('playing', function() {
+      jfWantAutoPlay = false;
       syncJfVideoTextTracks();
       if (jfVideoStatus) jfVideoStatus.style.display = 'none';
     });
 
     jfVideoEl.addEventListener('canplay', function() {
       syncJfVideoTextTracks();
-      if (jfVideoStatus) jfVideoStatus.style.display = 'none';
+      tryJfAutoPlayIfWanted();
+      if (jfVideoStatus && !jfVideoEl.paused) jfVideoStatus.style.display = 'none';
     });
 
     jfVideoEl.addEventListener('error', function() {
