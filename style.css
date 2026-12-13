@@ -153,22 +153,22 @@ body.is-remote {
   flex: 1;
   display: grid;
   grid-template-columns: 1.05fr 0.95fr;
-  grid-gap: 11px;
+  grid-gap: 13px;
   height: calc(100% - 46px);
   min-height: 0;
 }
 
 .col-left {
   display: grid;
-  grid-template-rows: 0.90fr 1.10fr;
-  grid-gap: 11px;
+  grid-template-rows: 1.02fr 0.98fr;
+  grid-gap: 13px;
   min-height: 0;
 }
 
 .col-right {
   display: grid;
   grid-template-rows: auto auto 1fr;
-  grid-gap: 11px;
+  grid-gap: 13px;
   min-height: 0;
 }
 
@@ -208,7 +208,7 @@ body.is-remote {
    ============================================================ */
 .widget-clock {
   justify-content: space-between;
-  padding: 14px 16px 14px 18px;
+  padding: 16px 18px 16px 20px;
   background: linear-gradient(160deg, #1f1f23 0%, #141416 100%);
   overflow: hidden;
 }
@@ -292,11 +292,11 @@ body.is-remote {
 }
 
 /* ============================================================
-   WIDGET 2: CLIMA APPLE WEATHER (HOY + MAÑANA + 2 DÍAS)
+   WIDGET 2: CLIMA APPLE WEATHER (HOY + MAÑANA)
    ============================================================ */
 .widget-weather {
   justify-content: flex-start;
-  padding: 12px 16px;
+  padding: 16px 18px;
   background: linear-gradient(155deg, #1b2f52 0%, #0d1629 100%);
   border-color: rgba(100, 210, 255, 0.16);
 }
@@ -393,16 +393,15 @@ body.is-remote {
 .weather-divider {
   height: 1px;
   background: rgba(255, 255, 255, 0.16);
-  margin: 7px 0;
+  margin: auto 0 12px 0;
   flex-shrink: 0;
 }
 
-/* LISTA PRONÓSTICO 3 DÍAS ESTILO APPLE WEATHER */
+/* PRONÓSTICO MAÑANA ESTILO APPLE WEATHER MINIMALISTA */
 .weather-forecast-list {
-  flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-end;
   min-height: 0;
 }
 
@@ -410,19 +409,14 @@ body.is-remote {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px;
-  margin-bottom: 4px;
-  border-radius: 14px;
-  font-size: 18px;
-}
-
-.forecast-row:last-child {
-  margin-bottom: 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  font-size: 19px;
 }
 
 .forecast-row.tomorrow {
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(255, 255, 255, 0.15);
 }
 
 .forecast-day-col {
@@ -549,9 +543,9 @@ body.is-remote {
 }
 
 .apple-mini-pill.drive {
-  background: rgba(48, 209, 88, 0.16);
-  border-color: rgba(48, 209, 88, 0.42);
-  color: #4be374;
+  background: rgba(48, 209, 88, 0.12);
+  border-color: rgba(48, 209, 88, 0.3);
+  color: #5ee07e;
 }
 
 .apple-mini-pill.drive-gear {
@@ -564,9 +558,9 @@ body.is-remote {
 }
 
 .apple-mini-pill.catalog {
-  background: rgba(255, 55, 95, 0.2);
-  border-color: rgba(255, 55, 95, 0.45);
-  color: #ff6987;
+  background: rgba(255, 55, 95, 0.14);
+  border-color: rgba(255, 55, 95, 0.34);
+  color: #ff7a95;
 }
 
 /* NOW PLAYING HERO */
@@ -762,22 +756,30 @@ body.is-remote {
 }
 
 .recent-radio-tile {
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 16px;
-  padding: 9px 11px;
-  min-height: 82px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 14px;
+  padding: 10px 12px;
+  min-height: 42px;
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  flex-direction: row;
+  align-items: center;
   cursor: pointer;
   text-align: left;
   min-width: 0;
 }
 
 .recent-radio-tile.active {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.38);
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.32);
+}
+
+.mini-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 8px;
+  flex-shrink: 0;
 }
 
 .mini-top-row {
@@ -809,23 +811,24 @@ body.is-remote {
 }
 
 .mini-name {
-  font-size: 14.5px;
-  font-weight: 700;
-  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
 }
 
 /* ============================================================
    WIDGET 4: TEMPORIZADOR APPLE CLOCK
    ============================================================ */
 .widget-timer {
-  padding: 11px 16px;
+  padding: 12px 18px;
   justify-content: center;
-  background: linear-gradient(155deg, #221d16 0%, #1a1a1d 65%, #1c1c1e 100%);
-  border-color: rgba(255, 159, 10, 0.22);
+  background: var(--widget-bg);
+  border-color: var(--widget-border);
 }
 
 .widget-timer.running {
@@ -949,13 +952,13 @@ body.is-remote {
 }
 
 .timer-preset-pill {
-  background: rgba(255, 159, 10, 0.16);
-  border: 1px solid rgba(255, 159, 10, 0.42);
-  color: #ffb340;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  color: rgba(255, 255, 255, 0.92);
   border-radius: var(--radius-pill);
-  padding: 7px 12px;
+  padding: 7px 13px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   margin-left: 6px;
@@ -966,9 +969,9 @@ body.is-remote {
 }
 
 .timer-preset-pill.custom {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.2);
-  color: #ffffff;
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.86);
 }
 
 .timer-preset-pill.active {
@@ -1000,8 +1003,8 @@ body.is-remote {
 }
 
 .home-tile {
-  background: var(--widget-inner);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 18px;
   padding: 12px 14px;
   display: flex;
@@ -1064,8 +1067,8 @@ body.is-remote {
 }
 
 .home-tile-jellyfin {
-  background: linear-gradient(135deg, rgba(170, 92, 195, 0.14) 0%, rgba(0, 164, 220, 0.14) 100%);
-  border-color: rgba(114, 134, 224, 0.3);
+  background: rgba(114, 134, 224, 0.1);
+  border-color: rgba(114, 134, 224, 0.22);
 }
 
 .jellyfin-icon-bg {

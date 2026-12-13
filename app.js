@@ -617,7 +617,7 @@
     const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + LAT_TEMUCO +
       '&longitude=' + LON_TEMUCO +
       '&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m' +
-      '&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=4&timezone=America%2FSantiago';
+      '&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=2&timezone=America%2FSantiago';
 
     fetch(url)
       .then(function(res) {
@@ -651,32 +651,23 @@
         elDesc.textContent = currentInfo.text;
         elIcon.innerHTML = currentInfo.svg;
 
-        // Pronóstico de 3 días (Mañana + siguientes 2 días)
+        // Pronóstico solo para Mañana (Hoy + Mañana)
         if (daily && daily.time && daily.time.length > 1) {
-          let html = '';
-          const totalDays = Math.min(3, daily.time.length - 1);
-          for (let i = 1; i <= totalDays; i++) {
-            const dateStr = daily.time[i];
-            const d = new Date(dateStr + 'T12:00:00');
-            const isTomorrow = (i === 1);
-            const dayLabel = isTomorrow ? 'Mañana' : diasSemana[d.getDay()];
-            const dayCode = daily.weather_code[i];
-            const dayInfo = getAppleWeatherIcon(dayCode, true, 44);
-            const dayMax = Math.round(daily.temperature_2m_max[i]);
-            const dayMin = Math.round(daily.temperature_2m_min[i]);
+          const dayCode = daily.weather_code[1];
+          const dayInfo = getAppleWeatherIcon(dayCode, true, 48);
+          const dayMax = Math.round(daily.temperature_2m_max[1]);
+          const dayMin = Math.round(daily.temperature_2m_min[1]);
 
-            html += '<div class="forecast-row' + (isTomorrow ? ' tomorrow' : '') + '">' +
-              '<div class="forecast-day-col">' + dayLabel + '</div>' +
-              '<div class="forecast-icon-col">' + dayInfo.svg + '</div>' +
-              '<div class="forecast-cond-col">' + dayInfo.text + '</div>' +
-              '<div class="forecast-temps-col">' +
-                '<span class="forecast-min">' + dayMin + '°</span>' +
-                '<span class="forecast-bar"></span>' +
-                '<span class="forecast-max">' + dayMax + '°</span>' +
-              '</div>' +
-            '</div>';
-          }
-          elForecast.innerHTML = html;
+          elForecast.innerHTML = '<div class="forecast-row tomorrow">' +
+            '<div class="forecast-day-col">Mañana</div>' +
+            '<div class="forecast-icon-col">' + dayInfo.svg + '</div>' +
+            '<div class="forecast-cond-col">' + dayInfo.text + '</div>' +
+            '<div class="forecast-temps-col">' +
+              '<span class="forecast-min">' + dayMin + '°</span>' +
+              '<span class="forecast-bar"></span>' +
+              '<span class="forecast-max">' + dayMax + '°</span>' +
+            '</div>' +
+          '</div>';
         }
       })
       .catch(function(err) {
@@ -864,10 +855,7 @@
       if (!st) continue;
       const activeCls = (audioMode === 'radio' && st.id === currentStationId) ? ' active' : '';
       html += '<button class="recent-radio-tile' + activeCls + '" data-id="' + st.id + '" type="button">' +
-        '<div class="mini-top-row">' +
-          '<span class="mini-badge" style="background:' + st.color + ';">' + st.mono + '</span>' +
-          '<span class="mini-dial">' + st.dial + '</span>' +
-        '</div>' +
+        '<span class="mini-dot" style="background:' + st.color + ';"></span>' +
         '<div class="mini-name">' + st.name + '</div>' +
       '</button>';
     }
@@ -3569,7 +3557,7 @@
 
   function updateDeviceCount() {
     const active = document.querySelectorAll('#dashboard-view .home-tile[data-device].on').length;
-    elCount.textContent = active + (active === 1 ? ' encendido' : ' encendidos');
+    elCount.textContent = active > 0 ? (active + (active === 1 ? ' encendido' : ' encendidos')) : '';
   }
 
   function setDeviceState(deviceId, isOn) {
@@ -3725,7 +3713,7 @@
     const isRinging = st === 'ringing';
     const isActive = isRunning || isPaused || isRinging;
 
-    let statusText = 'Listo';
+    let statusText = '';
     if (isRunning) {
       statusText = timerState.label ? timerState.label : 'En marcha';
     } else if (isPaused) {
@@ -4111,7 +4099,7 @@
     const isRinging = st === 'ringing';
     const isActive = isRunning || isPaused || isRinging;
 
-    let statusText = 'Listo';
+    let statusText = '';
     if (isRunning) {
       statusText = timerState.label ? timerState.label : 'En marcha';
     } else if (isPaused) {
