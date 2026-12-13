@@ -160,7 +160,7 @@ body.is-remote {
 
 .col-left {
   display: grid;
-  grid-template-rows: 1.02fr 0.98fr;
+  grid-template-rows: 1fr auto;
   grid-gap: 13px;
   min-height: 0;
 }
@@ -208,7 +208,7 @@ body.is-remote {
    ============================================================ */
 .widget-clock {
   justify-content: space-between;
-  padding: 16px 18px 16px 20px;
+  padding: 22px 18px 20px 20px;
   background: linear-gradient(160deg, #1f1f23 0%, #141416 100%);
   overflow: hidden;
 }
@@ -296,7 +296,7 @@ body.is-remote {
    ============================================================ */
 .widget-weather {
   justify-content: flex-start;
-  padding: 16px 18px;
+  padding: 15px 18px 16px 18px;
   background: linear-gradient(155deg, #1b2f52 0%, #0d1629 100%);
   border-color: rgba(100, 210, 255, 0.16);
 }
@@ -393,7 +393,7 @@ body.is-remote {
 .weather-divider {
   height: 1px;
   background: rgba(255, 255, 255, 0.16);
-  margin: auto 0 12px 0;
+  margin: 11px 0 11px 0;
   flex-shrink: 0;
 }
 
@@ -2174,9 +2174,6 @@ body.is-remote {
 
 .jf-video-topbar {
   position: relative;
-  z-index: 100;
-  -webkit-transform: translateZ(0);
-  transform: translateZ(0);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2185,6 +2182,35 @@ body.is-remote {
   background: rgba(24, 24, 26, 0.96);
   border-bottom: 1px solid rgba(255, 255, 255, 0.14);
   flex-shrink: 0;
+}
+
+.jf-video-theater-btn {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  border-radius: var(--radius-pill);
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  margin-left: 8px;
+  touch-action: manipulation;
+}
+
+.jf-video-floating-bar {
+  position: fixed;
+  top: 22px;
+  right: 16px;
+  z-index: 2100;
+  display: flex;
+  align-items: center;
+}
+
+.jf-video-overlay.theater-mode .jf-video-topbar,
+.jf-video-overlay.theater-mode .jf-video-resume-bar,
+.jf-video-overlay.theater-mode .jf-video-status {
+  display: none !important;
 }
 
 .jf-video-close-btn {
@@ -2282,21 +2308,37 @@ body.is-remote {
 }
 
 .jf-video-stage {
-  position: relative;
-  z-index: 1;
-  overflow: hidden;
   flex: 1;
   min-height: 0;
   background: #000000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 #jf-video-el {
-  position: absolute;
-  top: 0;
-  left: 0;
+  display: block;
   width: 100%;
   height: 100%;
+  max-height: 100%;
   background: #000000;
+}
+
+html.jf-native-video-fs,
+body.jf-native-video-fs {
+  overflow: visible !important;
+  height: auto !important;
+}
+
+body.jf-native-video-fs .dashboard-container {
+  display: none !important;
+}
+
+body.jf-native-video-fs .jf-video-overlay {
+  position: static !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 100vh;
 }
 
 /* ============================================================

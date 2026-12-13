@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=24">
+  <link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
   <!-- ==========================================
@@ -634,8 +634,14 @@
           <option value="-1" selected>Sin subtítulos</option>
         </select>
         <a id="jf-video-open-web" class="jf-video-web-link" href="https://jellyfin.jifacorp.cl" target="_blank" rel="noopener">↗ Web</a>
+        <button class="jf-video-theater-btn" id="btn-jf-video-theater" type="button" title="Pantalla completa sin barra">⛶ Cine</button>
         <button class="jf-video-close-btn" id="btn-jf-video-close" type="button">✕ Cerrar</button>
       </div>
+    </div>
+
+    <div class="jf-video-floating-bar" id="jf-video-floating-bar" style="display:none;">
+      <button class="jf-video-theater-btn" id="btn-jf-video-exit-theater" type="button">⤡ Controles</button>
+      <button class="jf-video-close-btn" id="btn-jf-video-float-close" type="button">✕ Cerrar</button>
     </div>
 
     <div class="jf-video-resume-bar" id="jf-video-resume-bar" style="display:none;">
@@ -698,6 +704,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=24"></script></script>
+  <script src="app.js?v=25"></script></script>
 </body>
 </html>

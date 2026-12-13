@@ -1912,6 +1912,10 @@
   // Reproductor de video fullscreen
   const modalJfVideo = document.getElementById('modal-jf-video');
   const btnJfVideoClose = document.getElementById('btn-jf-video-close');
+  const btnJfVideoTheater = document.getElementById('btn-jf-video-theater');
+  const jfVideoFloatingBar = document.getElementById('jf-video-floating-bar');
+  const btnJfVideoExitTheater = document.getElementById('btn-jf-video-exit-theater');
+  const btnJfVideoFloatClose = document.getElementById('btn-jf-video-float-close');
   const jfVideoTitle = document.getElementById('jf-video-title');
   const jfVideoQuality = document.getElementById('jf-video-quality');
   const jfVideoSubs = document.getElementById('jf-video-subs');
@@ -3164,7 +3168,11 @@
     }
 
     if (modalJellyfin) modalJellyfin.style.display = 'none';
-    modalJfVideo.style.display = 'flex';
+    if (modalJfVideo) {
+      modalJfVideo.classList.remove('theater-mode');
+      modalJfVideo.style.display = 'flex';
+    }
+    if (jfVideoFloatingBar) jfVideoFloatingBar.style.display = 'none';
 
     let titleText = item.Name || 'Video Jellyfin';
     if (item.Type === 'Episode' && item.SeriesName) {
@@ -3220,7 +3228,13 @@
     pendingVideoSeekSec = 0;
     jfWantAutoPlay = false;
 
-    if (modalJfVideo) modalJfVideo.style.display = 'none';
+    document.documentElement.classList.remove('jf-native-video-fs');
+    document.body.classList.remove('jf-native-video-fs');
+    if (modalJfVideo) {
+      modalJfVideo.classList.remove('theater-mode');
+      modalJfVideo.style.display = 'none';
+    }
+    if (jfVideoFloatingBar) jfVideoFloatingBar.style.display = 'none';
     if (jfVideoResumeBar) jfVideoResumeBar.style.display = 'none';
     if (jfVideoStatus) jfVideoStatus.style.display = 'none';
 
@@ -3274,6 +3288,17 @@
         jfVideoEl.textTracks.addEventListener('addtrack', syncJfVideoTextTracks);
       }
     } catch (e) {}
+
+    jfVideoEl.addEventListener('webkitbeginfullscreen', function() {
+      document.documentElement.classList.add('jf-native-video-fs');
+      document.body.classList.add('jf-native-video-fs');
+    });
+
+    jfVideoEl.addEventListener('webkitendfullscreen', function() {
+      document.documentElement.classList.remove('jf-native-video-fs');
+      document.body.classList.remove('jf-native-video-fs');
+      syncJfVideoTextTracks();
+    });
 
     jfVideoEl.addEventListener('loadedmetadata', function() {
       syncJfVideoTextTracks();
@@ -3334,6 +3359,21 @@
 
   if (btnJfVideoClose) {
     btnJfVideoClose.addEventListener('click', closeJfVideoPlayer);
+  }
+  if (btnJfVideoFloatClose) {
+    btnJfVideoFloatClose.addEventListener('click', closeJfVideoPlayer);
+  }
+  if (btnJfVideoTheater) {
+    btnJfVideoTheater.addEventListener('click', function() {
+      if (modalJfVideo) modalJfVideo.classList.add('theater-mode');
+      if (jfVideoFloatingBar) jfVideoFloatingBar.style.display = 'flex';
+    });
+  }
+  if (btnJfVideoExitTheater) {
+    btnJfVideoExitTheater.addEventListener('click', function() {
+      if (modalJfVideo) modalJfVideo.classList.remove('theater-mode');
+      if (jfVideoFloatingBar) jfVideoFloatingBar.style.display = 'none';
+    });
   }
   if (jfVideoQuality) {
     jfVideoQuality.addEventListener('change', function() {
