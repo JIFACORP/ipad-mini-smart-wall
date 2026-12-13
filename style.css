@@ -2170,37 +2170,44 @@ body.is-remote {
 }
 
 .jf-video-topbar {
+  position: relative;
+  z-index: 100;
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 14px;
-  background: rgba(24, 24, 26, 0.94);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  flex-wrap: wrap;
+  padding: 24px 16px 11px 16px;
+  background: rgba(24, 24, 26, 0.96);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
   flex-shrink: 0;
 }
 
 .jf-video-close-btn {
-  background: rgba(255, 69, 58, 0.22);
-  border: 1px solid rgba(255, 69, 58, 0.48);
+  background: rgba(255, 69, 58, 0.28);
+  border: 1.5px solid rgba(255, 69, 58, 0.65);
   color: #ff6961;
   border-radius: var(--radius-pill);
-  padding: 6px 13px;
-  font-size: 13px;
+  padding: 7px 15px;
+  font-size: 13.5px;
   font-weight: 700;
   cursor: pointer;
   flex-shrink: 0;
-  margin-right: 10px;
+  margin-left: 8px;
+  touch-action: manipulation;
 }
 
 .jf-video-title {
   flex: 1;
-  min-width: 0;
+  min-width: 120px;
   font-size: 14.5px;
   font-weight: 700;
   color: #ffffff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  padding-left: 46px;
   margin-right: 10px;
 }
 
@@ -2215,7 +2222,7 @@ body.is-remote {
   border: 1px solid rgba(255, 255, 255, 0.2);
   color: #ffffff;
   border-radius: 10px;
-  padding: 5px 8px;
+  padding: 6px 8px;
   font-size: 12px;
   font-weight: 600;
   margin-right: 8px;
@@ -2227,13 +2234,15 @@ body.is-remote {
   border: 1px solid rgba(255, 255, 255, 0.18);
   color: #64d2ff;
   border-radius: 10px;
-  padding: 5px 10px;
+  padding: 6px 10px;
   font-size: 12px;
   font-weight: 600;
   text-decoration: none;
 }
 
 .jf-video-resume-bar {
+  position: relative;
+  z-index: 90;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2258,6 +2267,8 @@ body.is-remote {
 }
 
 .jf-video-status {
+  position: relative;
+  z-index: 90;
   padding: 7px 14px;
   background: rgba(255, 214, 10, 0.14);
   color: #ffd60a;
@@ -2268,18 +2279,20 @@ body.is-remote {
 }
 
 .jf-video-stage {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
   flex: 1;
   min-height: 0;
   background: #000000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 #jf-video-el {
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 100%;
   height: 100%;
-  max-height: calc(100vh - 54px);
   background: #000000;
 }
 

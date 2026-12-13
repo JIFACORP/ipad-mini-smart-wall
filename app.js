@@ -3232,8 +3232,17 @@
     pendingVideoSeekSec = 0;
     jfWantAutoPlay = false;
 
+    if (modalJfVideo) modalJfVideo.style.display = 'none';
+    if (jfVideoResumeBar) jfVideoResumeBar.style.display = 'none';
+    if (jfVideoStatus) jfVideoStatus.style.display = 'none';
+
     let posTicks = 0;
     if (jfVideoEl) {
+      try {
+        if (typeof jfVideoEl.webkitExitFullscreen === 'function') {
+          jfVideoEl.webkitExitFullscreen();
+        }
+      } catch (e) {}
       if (jfVideoEl.currentTime && !isNaN(jfVideoEl.currentTime)) {
         posTicks = Math.floor(jfVideoEl.currentTime * 10000000);
       }
@@ -3241,9 +3250,6 @@
       jfVideoEl.removeAttribute('src');
       jfVideoEl.load();
     }
-    if (modalJfVideo) modalJfVideo.style.display = 'none';
-    if (jfVideoResumeBar) jfVideoResumeBar.style.display = 'none';
-    if (jfVideoStatus) jfVideoStatus.style.display = 'none';
 
     if (st && jfAuth && jfAuth.token) {
       jfApiFetch('/Sessions/Playing/Stopped', {

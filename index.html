@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=22">
+  <link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
   <!-- ==========================================
@@ -623,7 +623,6 @@
        ========================================== -->
   <div class="jf-video-overlay" id="modal-jf-video" style="display:none;">
     <div class="jf-video-topbar">
-      <button class="jf-video-close-btn" id="btn-jf-video-close" type="button">✕ Cerrar</button>
       <div class="jf-video-title" id="jf-video-title">Reproduciendo...</div>
       <div class="jf-video-controls-right">
         <select id="jf-video-quality" class="jf-video-select" aria-label="Calidad de video">
@@ -633,9 +632,10 @@
           <option value="480p">480p (Suave)</option>
         </select>
         <select id="jf-video-subs" class="jf-video-select" aria-label="Subtítulos">
-          <option value="-1">Sin subtítulos</option>
+          <option value="-1" selected>Sin subtítulos</option>
         </select>
         <a id="jf-video-open-web" class="jf-video-web-link" href="https://jellyfin.jifacorp.cl" target="_blank" rel="noopener">↗ Web</a>
+        <button class="jf-video-close-btn" id="btn-jf-video-close" type="button">✕ Cerrar</button>
       </div>
     </div>
 
@@ -699,6 +699,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=22"></script>
+  <script src="app.js?v=23"></script>
 </body>
 </html>
