@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
   <!-- ==========================================
@@ -202,7 +202,34 @@
           <audio id="radio-audio" preload="none"></audio>
         </section>
 
-        <!-- WIDGET 4: CASA (APPLE HOME) -->
+        <!-- WIDGET 4: TEMPORIZADOR (5 MIN · 10 MIN · PERSONALIZAR) -->
+        <section class="widget widget-timer" id="widget-timer">
+          <div class="timer-top-row">
+            <div class="widget-title-group">
+              <span class="timer-dot" id="timer-dot"></span>
+              <span class="widget-label">Temporizador</span>
+            </div>
+            <span class="timer-status-text" id="timer-status-text">Listo</span>
+          </div>
+
+          <div class="timer-main-row">
+            <div class="timer-readout-group">
+              <span class="timer-display" id="timer-display">00:00</span>
+              <div class="timer-active-btns" id="timer-active-btns" style="display:none;">
+                <button class="timer-ctrl-btn" id="btn-timer-toggle" type="button" title="Pausar o reanudar">⏸</button>
+                <button class="timer-ctrl-btn stop" id="btn-timer-reset" type="button" title="Detener">✕</button>
+              </div>
+            </div>
+
+            <div class="timer-presets-group">
+              <button class="timer-preset-pill" id="btn-timer-5" type="button">5 min</button>
+              <button class="timer-preset-pill" id="btn-timer-10" type="button">10 min</button>
+              <button class="timer-preset-pill custom" id="btn-timer-custom" type="button">Personalizar</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- WIDGET 5: CASA (APPLE HOME) -->
         <section class="widget widget-home">
           <div class="widget-header">
             <div class="widget-title-group">
@@ -286,6 +313,23 @@
       <button class="apple-mini-pill jellyfin remote-span-2" id="btn-remote-jellyfin" type="button">🎬 Jellyfin (Música y Películas) ›</button>
       <button class="apple-mini-pill drive" id="btn-remote-drive" type="button">📁 Mi Música (Drive) ›</button>
       <button class="apple-mini-pill catalog" id="btn-remote-all-radios" type="button">📻 Radios (40) ›</button>
+    </div>
+
+    <div class="widget remote-timer-card" id="remote-timer-card">
+      <div class="remote-timer-head">
+        <span class="remote-section-title" style="margin-bottom:0;">⏱ Temporizador</span>
+        <span class="remote-timer-status" id="remote-timer-status">Listo</span>
+      </div>
+      <div class="remote-timer-body">
+        <span class="remote-timer-digits" id="remote-timer-display">00:00</span>
+        <div class="remote-timer-actions">
+          <button class="timer-preset-pill" id="btn-remote-timer-5" type="button">5 min</button>
+          <button class="timer-preset-pill" id="btn-remote-timer-10" type="button">10 min</button>
+          <button class="timer-preset-pill custom" id="btn-remote-timer-custom" type="button">Personalizar</button>
+          <button class="timer-ctrl-btn" id="btn-remote-timer-toggle" type="button" style="display:none;">⏸</button>
+          <button class="timer-ctrl-btn stop" id="btn-remote-timer-reset" type="button" style="display:none;">✕</button>
+        </div>
+      </div>
     </div>
 
     <div class="remote-section-row">
@@ -608,6 +652,53 @@
     </div>
   </div>
 
-  <script src="app.js?v=20"></script>
+  <!-- ==========================================
+       MODAL 7: TEMPORIZADOR PERSONALIZADO
+       ========================================== -->
+  <div class="modal-backdrop" id="modal-timer" style="display:none;">
+    <div class="modal-card modal-timer-card">
+      <div class="modal-header">
+        <h3>⏱ Personalizar Temporizador</h3>
+        <button class="modal-close" data-close="modal-timer" type="button">✕</button>
+      </div>
+      <div class="modal-body timer-modal-body">
+        <div class="timer-quick-chips" id="timer-quick-chips">
+          <button class="filter-pill" data-mins="1" type="button">1 min</button>
+          <button class="filter-pill" data-mins="3" type="button">3 min</button>
+          <button class="filter-pill" data-mins="15" type="button">15 min</button>
+          <button class="filter-pill" data-mins="20" type="button">20 min</button>
+          <button class="filter-pill" data-mins="30" type="button">30 min</button>
+          <button class="filter-pill" data-mins="45" type="button">45 min</button>
+          <button class="filter-pill" data-mins="60" type="button">60 min</button>
+        </div>
+
+        <div class="timer-stepper-grid">
+          <div class="timer-stepper-box">
+            <span class="timer-stepper-label">Minutos</span>
+            <div class="timer-stepper-row">
+              <button class="timer-step-btn" id="btn-timer-min-down" type="button">−</button>
+              <input type="number" id="input-timer-mins" class="drive-input timer-num-input" value="15" min="0" max="999" inputmode="numeric">
+              <button class="timer-step-btn" id="btn-timer-min-up" type="button">+</button>
+            </div>
+          </div>
+
+          <div class="timer-stepper-box">
+            <span class="timer-stepper-label">Segundos</span>
+            <div class="timer-stepper-row">
+              <button class="timer-step-btn" id="btn-timer-sec-down" type="button">−</button>
+              <input type="number" id="input-timer-secs" class="drive-input timer-num-input" value="0" min="0" max="59" inputmode="numeric">
+              <button class="timer-step-btn" id="btn-timer-sec-up" type="button">+</button>
+            </div>
+          </div>
+        </div>
+
+        <input type="text" id="input-timer-label" class="drive-input timer-label-input" placeholder="Etiqueta opcional (ej: Horno, Té, Pasta...)" maxlength="28" autocomplete="off">
+
+        <button class="btn-apple-primary timer-start-custom-btn" id="btn-timer-custom-start" type="button">▶ Iniciar Temporizador</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js?v=21"></script>
 </body>
 </html>
