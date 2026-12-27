@@ -227,7 +227,6 @@ body.is-remote {
   font-weight: 600;
   line-height: 1.15;
   color: rgba(255, 255, 255, 0.92);
-  text-transform: capitalize;
   letter-spacing: -0.5px;
   white-space: nowrap;
   overflow: hidden;
@@ -251,10 +250,11 @@ body.is-remote {
   align-items: baseline;
   white-space: nowrap;
   width: 100%;
+  transition: transform 1.2s ease;
 }
 
 .time-main {
-  font-family: 'Barlow Condensed', 'AvenirNextCondensed-DemiBold', 'Avenir Next Condensed', -apple-system, sans-serif;
+  font-family: 'AvenirNextCondensed-DemiBold', 'Avenir Next Condensed', 'HelveticaNeue-CondensedBold', 'Arial Narrow', -apple-system, sans-serif;
   font-size: 174px;
   font-weight: 600;
   line-height: 0.84;
@@ -283,7 +283,7 @@ body.is-remote {
 }
 
 #clock-seconds {
-  font-family: 'Barlow Condensed', 'AvenirNextCondensed-Medium', 'Avenir Next Condensed', -apple-system, sans-serif;
+  font-family: 'AvenirNextCondensed-Medium', 'Avenir Next Condensed', 'HelveticaNeue-CondensedBold', 'Arial Narrow', -apple-system, sans-serif;
   font-size: 46px;
   font-weight: 500;
   line-height: 1;
@@ -529,11 +529,6 @@ body.is-remote {
   flex-shrink: 0;
 }
 
-.apple-music-dot.drive-mode {
-  background: var(--apple-green);
-  box-shadow: 0 0 9px rgba(48, 209, 88, 0.78);
-}
-
 .apple-mini-pill.catalog svg {
   margin-left: 5px;
 }
@@ -740,26 +735,17 @@ body.is-remote {
   flex-direction: column;
 }
 
-.recents-label {
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  color: var(--label-tertiary);
-  margin-bottom: 8px;
-}
-
 .recent-radios-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  grid-gap: 10px;
+  grid-gap: 8px;
 }
 
 .recent-radio-tile {
   background: rgba(255, 255, 255, 0.055);
   border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 14px;
-  padding: 10px 12px;
+  padding: 10px 9px;
   min-height: 42px;
   display: flex;
   flex-direction: row;
@@ -767,6 +753,7 @@ body.is-remote {
   cursor: pointer;
   text-align: left;
   min-width: 0;
+  font-family: inherit;
 }
 
 .recent-radio-tile.active {
@@ -775,19 +762,11 @@ body.is-remote {
 }
 
 .mini-dot {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  margin-right: 8px;
+  margin-right: 6px;
   flex-shrink: 0;
-}
-
-.mini-top-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  margin-bottom: 8px;
 }
 
 .mini-badge {
@@ -811,7 +790,7 @@ body.is-remote {
 }
 
 .mini-name {
-  font-size: 13.5px;
+  font-size: 12.5px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.92);
   white-space: nowrap;
@@ -828,7 +807,7 @@ body.is-remote {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 16px;
-  padding: 10px 14px;
+  padding: 10px 12px;
   flex-shrink: 0;
 }
 
@@ -854,7 +833,7 @@ body.is-remote {
   border-radius: 50%;
   background: var(--apple-orange);
   box-shadow: 0 0 8px rgba(255, 159, 10, 0.65);
-  margin-right: 9px;
+  margin-right: 8px;
   flex-shrink: 0;
 }
 
@@ -873,8 +852,12 @@ body.is-remote {
 }
 
 .timer-inline-status {
-  margin-right: 8px;
-  max-width: 90px;
+  margin-right: 7px;
+  max-width: 150px;
+}
+
+.timer-embedded.ringing .timer-presets-group {
+  display: none;
 }
 
 .timer-embedded.running .timer-status-text {
@@ -905,7 +888,7 @@ body.is-remote {
   color: #ffffff;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.5px;
-  margin-right: 8px;
+  margin-right: 7px;
 }
 
 .timer-embedded.running .timer-display {
@@ -922,13 +905,13 @@ body.is-remote {
 }
 
 .timer-ctrl-btn {
-  width: 30px;
-  height: 30px;
+  width: 29px;
+  height: 29px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.16);
   color: #ffffff;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -956,12 +939,12 @@ body.is-remote {
   border: 1px solid rgba(255, 255, 255, 0.13);
   color: rgba(255, 255, 255, 0.92);
   border-radius: var(--radius-pill);
-  padding: 7px 13px;
-  font-size: 13px;
+  padding: 6px 11px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  margin-left: 6px;
+  margin-left: 5px;
 }
 
 .timer-preset-pill:first-child {
@@ -1003,6 +986,10 @@ body.is-remote {
 }
 
 .home-tile {
+  width: 100%;
+  font-family: inherit;
+  -webkit-appearance: none;
+  appearance: none;
   background: rgba(255, 255, 255, 0.055);
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 18px;
@@ -1064,6 +1051,50 @@ body.is-remote {
 .home-tile.on .home-tile-state {
   color: #e67e00;
   font-weight: 600;
+}
+
+/* Azulejo Modo Noche: tono índigo nocturno sin encandilar la habitación */
+.home-tile[data-device="modo-noche"].on {
+  background: rgba(94, 92, 230, 0.28);
+  border-color: rgba(138, 136, 255, 0.55);
+}
+
+.home-tile[data-device="modo-noche"].on .home-icon-circle {
+  background: rgba(94, 92, 230, 0.35);
+}
+
+.home-tile[data-device="modo-noche"].on .home-tile-name {
+  color: #ffffff;
+}
+
+.home-tile[data-device="modo-noche"].on .home-tile-state {
+  color: #b8b7ff;
+}
+
+/* Capa de atenuación real en pared para Modo Noche */
+.night-dim-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(12, 5, 0, 0.48);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  z-index: 900;
+}
+
+body.night-mode .night-dim-overlay {
+  opacity: 1;
+}
+
+body.night-mode .time-main {
+  color: #ffd9a8;
+}
+
+body.night-mode .widget-weather.daytime {
+  background: linear-gradient(155deg, #162847 0%, #0b1426 100%);
 }
 
 .home-tile-jellyfin {
@@ -1353,6 +1384,20 @@ body.is-remote {
 
 .connect-actions-row button {
   margin-right: 8px;
+}
+
+.connect-remote-inline {
+  display: flex;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.connect-room-input {
+  flex: 1;
+  margin-right: 8px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-weight: 700;
 }
 
 /* ============================================================

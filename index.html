@@ -9,22 +9,22 @@
   <meta name="theme-color" content="#000000">
   <title>Smart Wall · Temuco</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg">
-  <link rel="apple-touch-icon" href="icon.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=26">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css?v=28">
 </head>
 <body>
+  <!-- CAPA DE ATENUACIÓN REAL PARA MODO NOCHE EN PARED -->
+  <div class="night-dim-overlay" id="night-dim-overlay" aria-hidden="true"></div>
+
   <!-- ==========================================
        VISTA 1: TABLERO ESTILO APPLE (IPAD MINI 2)
        ========================================== -->
   <div class="dashboard-container" id="dashboard-view">
-    
+
     <!-- BARRA SUPERIOR MINIMALISTA -->
     <header class="top-bar">
       <div class="location-badge">
-        <svg class="icon-geo" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+        <svg class="icon-geo" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
           <path d="M21 3L3 10.53v.98l6.84 2.65L12.48 21h.98L21 3z"/>
         </svg>
         <span class="loc-text">Temuco, Chile</span>
@@ -35,7 +35,7 @@
 
       <div class="top-actions">
         <button id="btn-connect" class="apple-pill-btn green" type="button" title="Controlar desde otro teléfono o PC">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
             <rect x="7" y="2" width="10" height="20" rx="2" ry="2"></rect>
             <line x1="12" y1="18" x2="12" y2="18.01"></line>
           </svg>
@@ -43,15 +43,15 @@
         </button>
 
         <button id="btn-reload" class="apple-pill-btn" type="button" title="Recargar pantalla">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
             <path d="M23 4v6h-6M1 20v-6h6"/>
             <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
           </svg>
           <span>Recargar</span>
         </button>
 
-        <button id="btn-fullscreen" class="apple-pill-btn icon-only" type="button" title="Pantalla Completa">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+        <button id="btn-fullscreen" class="apple-pill-btn icon-only" type="button" title="Pantalla Completa" aria-label="Pantalla completa">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
             <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
           </svg>
         </button>
@@ -79,8 +79,8 @@
                 <span class="timer-display" id="timer-display">00:00</span>
                 <span class="timer-status-text timer-inline-status" id="timer-status-text"></span>
                 <div class="timer-active-btns" id="timer-active-btns" style="display:none;">
-                  <button class="timer-ctrl-btn" id="btn-timer-toggle" type="button" title="Pausar o reanudar">⏸</button>
-                  <button class="timer-ctrl-btn stop" id="btn-timer-reset" type="button" title="Detener">✕</button>
+                  <button class="timer-ctrl-btn" id="btn-timer-toggle" type="button" title="Pausar o reanudar" aria-label="Pausar o reanudar temporizador">⏸</button>
+                  <button class="timer-ctrl-btn stop" id="btn-timer-reset" type="button" title="Detener" aria-label="Detener temporizador">✕</button>
                 </div>
               </div>
 
@@ -109,7 +109,7 @@
               <div class="weather-current-left">
                 <div class="weather-city-line">
                   <span>Temuco</span>
-                  <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
                     <path d="M21 3L3 10.53v.98l6.84 2.65L12.48 21h.98L21 3z"/>
                   </svg>
                 </div>
@@ -157,7 +157,7 @@
 
             <div class="music-header-actions">
               <button class="apple-mini-pill drive" id="btn-drive-music" type="button">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true">
                   <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
                 </svg>
                 <span>Mi Música</span>
@@ -165,7 +165,7 @@
 
               <button class="apple-mini-pill catalog" id="btn-all-radios" type="button">
                 <span>Radios (40)</span>
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
                   <polyline points="9 18 15 12 9 6"></polyline>
                 </svg>
               </button>
@@ -190,23 +190,23 @@
 
             <div class="player-controls-group">
               <button class="apple-skip-circle" id="btn-prev-track" type="button" aria-label="Canción anterior" style="display:none;">
-                <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor">
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true">
                   <path d="M6 6h2.5v12H6zm3.5 6l9 6V6z"/>
                 </svg>
               </button>
 
               <button class="apple-play-circle" id="btn-play-pause" type="button" aria-label="Reproducir o pausar">
-                <svg id="play-icon" viewBox="0 0 24 24" width="30" height="30" fill="currentColor">
+                <svg id="play-icon" viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true">
                   <path d="M8 5.14v14l11-7-11-7z"/>
                 </svg>
-                <svg id="pause-icon" viewBox="0 0 24 24" width="28" height="28" fill="currentColor" style="display:none;">
+                <svg id="pause-icon" viewBox="0 0 24 24" width="28" height="28" fill="currentColor" style="display:none;" aria-hidden="true">
                   <rect x="6" y="5" width="4.5" height="14" rx="1.5"/>
                   <rect x="13.5" y="5" width="4.5" height="14" rx="1.5"/>
                 </svg>
               </button>
 
               <button class="apple-skip-circle" id="btn-next-track" type="button" aria-label="Siguiente canción" style="display:none;">
-                <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor">
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true">
                   <path d="M6 18l9-6-9-6v12zM15.5 6v12H18V6z"/>
                 </svg>
               </button>
@@ -233,24 +233,24 @@
           </div>
 
           <div class="home-tiles-grid">
-            <div class="home-tile" data-device="luz-living">
-              <div class="home-icon-circle">💡</div>
+            <button class="home-tile" data-device="luz-living" data-on-label="Encendida" data-off-label="Apagada" type="button" aria-pressed="false">
+              <div class="home-icon-circle" aria-hidden="true">💡</div>
               <div class="home-tile-text">
                 <div class="home-tile-name">Luz Living</div>
                 <div class="home-tile-state">Apagada</div>
               </div>
-            </div>
+            </button>
 
-            <div class="home-tile" data-device="luz-cocina">
-              <div class="home-icon-circle">🛋️</div>
+            <button class="home-tile" data-device="luz-cocina" data-on-label="Encendida" data-off-label="Apagada" type="button" aria-pressed="false">
+              <div class="home-icon-circle" aria-hidden="true">🛋️</div>
               <div class="home-tile-text">
                 <div class="home-tile-name">Lámpara</div>
                 <div class="home-tile-state">Apagada</div>
               </div>
-            </div>
+            </button>
 
             <button class="home-tile home-tile-jellyfin" id="btn-jellyfin-tile" type="button">
-              <div class="home-icon-circle jellyfin-icon-bg">
+              <div class="home-icon-circle jellyfin-icon-bg" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
                   <path d="M12 2.2c-2.6 0-9.2 12-7.9 14.3 1.3 2.3 14.5 2.3 15.8 0 1.3-2.3-5.3-14.3-7.9-14.3zm0 5.6c1.1 0 3.7 4.8 3.2 5.7-.5.9-5.9.9-6.4 0-.5-.9 2.1-5.7 3.2-5.7z"/>
                 </svg>
@@ -261,13 +261,13 @@
               </div>
             </button>
 
-            <div class="home-tile" data-device="modo-noche">
-              <div class="home-icon-circle">🌙</div>
+            <button class="home-tile" data-device="modo-noche" data-on-label="Activado" data-off-label="Desactivado" type="button" aria-pressed="false">
+              <div class="home-icon-circle" aria-hidden="true">🌙</div>
               <div class="home-tile-text">
                 <div class="home-tile-name">Modo Noche</div>
                 <div class="home-tile-state">Desactivado</div>
               </div>
-            </div>
+            </button>
           </div>
         </section>
 
@@ -294,11 +294,11 @@
       <div class="remote-track-title" id="remote-track-title">Sincronizando...</div>
       <div class="remote-track-status" id="remote-track-status">Conectando con tu iPad</div>
       <div class="remote-transport-row">
-        <button class="remote-skip-btn" id="remote-btn-prev" type="button" style="display:none;" title="Anterior">⏮</button>
+        <button class="remote-skip-btn" id="remote-btn-prev" type="button" style="display:none;" title="Anterior" aria-label="Canción anterior">⏮</button>
         <button class="remote-play-pill" id="remote-btn-play" type="button">
           <span id="remote-play-label">Reproducir / Pausar</span>
         </button>
-        <button class="remote-skip-btn" id="remote-btn-next" type="button" style="display:none;" title="Siguiente">⏭</button>
+        <button class="remote-skip-btn" id="remote-btn-next" type="button" style="display:none;" title="Siguiente" aria-label="Siguiente canción">⏭</button>
       </div>
       <button class="remote-shuffle-pill" id="remote-btn-shuffle" type="button" style="display:none;">🔀 Aleatorio: Desactivado</button>
     </div>
@@ -320,8 +320,8 @@
           <button class="timer-preset-pill" id="btn-remote-timer-5" type="button">5 min</button>
           <button class="timer-preset-pill" id="btn-remote-timer-10" type="button">10 min</button>
           <button class="timer-preset-pill custom" id="btn-remote-timer-custom" type="button">Personalizar</button>
-          <button class="timer-ctrl-btn" id="btn-remote-timer-toggle" type="button" style="display:none;">⏸</button>
-          <button class="timer-ctrl-btn stop" id="btn-remote-timer-reset" type="button" style="display:none;">✕</button>
+          <button class="timer-ctrl-btn" id="btn-remote-timer-toggle" type="button" style="display:none;" aria-label="Pausar o reanudar temporizador">⏸</button>
+          <button class="timer-ctrl-btn stop" id="btn-remote-timer-reset" type="button" style="display:none;" aria-label="Detener temporizador">✕</button>
         </div>
       </div>
     </div>
@@ -335,22 +335,22 @@
 
     <div class="remote-section-title">Casa</div>
     <div class="remote-devices-grid">
-      <button class="home-tile remote-device" data-device="luz-living" type="button">
-        <div class="home-icon-circle">💡</div>
+      <button class="home-tile remote-device" data-device="luz-living" data-on-label="Encendida" data-off-label="Apagada" type="button" aria-pressed="false">
+        <div class="home-icon-circle" aria-hidden="true">💡</div>
         <div class="home-tile-text">
           <div class="home-tile-name">Luz Living</div>
           <div class="home-tile-state">Apagada</div>
         </div>
       </button>
-      <button class="home-tile remote-device" data-device="luz-cocina" type="button">
-        <div class="home-icon-circle">🛋️</div>
+      <button class="home-tile remote-device" data-device="luz-cocina" data-on-label="Encendida" data-off-label="Apagada" type="button" aria-pressed="false">
+        <div class="home-icon-circle" aria-hidden="true">🛋️</div>
         <div class="home-tile-text">
           <div class="home-tile-name">Lámpara</div>
           <div class="home-tile-state">Apagada</div>
         </div>
       </button>
       <button class="home-tile home-tile-jellyfin" id="btn-remote-jellyfin-tile" type="button">
-        <div class="home-icon-circle jellyfin-icon-bg">
+        <div class="home-icon-circle jellyfin-icon-bg" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
             <path d="M12 2.2c-2.6 0-9.2 12-7.9 14.3 1.3 2.3 14.5 2.3 15.8 0 1.3-2.3-5.3-14.3-7.9-14.3zm0 5.6c1.1 0 3.7 4.8 3.2 5.7-.5.9-5.9.9-6.4 0-.5-.9 2.1-5.7 3.2-5.7z"/>
           </svg>
@@ -360,8 +360,8 @@
           <div class="home-tile-state" id="remote-jf-tile-status">Abrir</div>
         </div>
       </button>
-      <button class="home-tile remote-device" data-device="modo-noche" type="button">
-        <div class="home-icon-circle">🌙</div>
+      <button class="home-tile remote-device" data-device="modo-noche" data-on-label="Activado" data-off-label="Desactivado" type="button" aria-pressed="false">
+        <div class="home-icon-circle" aria-hidden="true">🌙</div>
         <div class="home-tile-text">
           <div class="home-tile-name">Modo Noche</div>
           <div class="home-tile-state">Desactivado</div>
@@ -382,7 +382,7 @@
     <div class="modal-card modal-radios-card">
       <div class="modal-header">
         <h3>Catálogo de Radios (40)</h3>
-        <button class="modal-close" data-close="modal-radios" type="button">✕</button>
+        <button class="modal-close" data-close="modal-radios" type="button" aria-label="Cerrar catálogo de radios">✕</button>
       </div>
       <div class="radio-filter-bar" id="radio-filter-bar">
         <button class="filter-pill active" data-cat="all" type="button">Todas (40)</button>
@@ -399,49 +399,20 @@
       </div>
       <div class="modal-body radios-catalog-scroll">
         <div class="radios-catalog-grid" id="radios-catalog-grid">
-          <!-- Rellenado dinámicamente con las 20 radios -->
+          <!-- Rellenado dinámicamente con las 40 radios -->
         </div>
       </div>
     </div>
   </div>
 
   <!-- ==========================================
-       MODAL 2: CONECTAR BLUETOOTH AL PARLANTE
-       ========================================== -->
-  <div class="modal-backdrop" id="modal-bluetooth" style="display:none;">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3>Conectar Parlante Bluetooth</h3>
-        <button class="modal-close" data-close="modal-bluetooth" type="button">✕</button>
-      </div>
-      <div class="modal-body">
-        <p class="modal-info">
-          Por seguridad de Apple, Safari en iOS 12 no permite conectar dispositivos Bluetooth directamente desde una página web.
-        </p>
-        <div class="steps-box">
-          <div class="step-item"><strong>1.</strong> Desliza desde la esquina superior derecha para abrir el <strong>Centro de Control</strong>.</div>
-          <div class="step-item"><strong>2.</strong> Toca el ícono de ondas <strong>(AirPlay / Audio)</strong> en el cuadro de música y selecciona tu parlante.</div>
-        </div>
-        <div class="modal-actions">
-          <a href="shortcuts://run-shortcut?name=Parlante" class="btn-apple-primary" id="btn-bt-shortcut">
-            Ejecutar Atajo "Parlante"
-          </a>
-          <p class="modal-hint">
-            Tip: Si creas un atajo llamado <strong>Parlante</strong> en la app Atajos con la acción <em>"Definir destino de reproducción"</em> (sin Acceso Guiado), este botón conectará el parlante automáticamente.
-          </p>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==========================================
-       MODAL 3: SMART CONNECT (CONTROL REMOTO)
+       MODAL 2: SMART CONNECT (CONTROL REMOTO CIFRADO)
        ========================================== -->
   <div class="modal-backdrop" id="modal-connect" style="display:none;">
     <div class="modal-card">
       <div class="modal-header">
         <h3>Controlar desde otro equipo</h3>
-        <button class="modal-close" data-close="modal-connect" type="button">✕</button>
+        <button class="modal-close" data-close="modal-connect" type="button" aria-label="Cerrar control remoto">✕</button>
       </div>
       <div class="modal-body connect-modal-body">
         <div class="qr-box">
@@ -449,19 +420,23 @@
         </div>
         <div class="connect-details">
           <p class="modal-info">
-            Escanea este QR con tu celular para cambiar la radio del iPad desde cualquier lugar:
+            Escanea este QR generado localmente con tu celular para controlar el iPad con cifrado de extremo a extremo:
           </p>
           <div class="room-code-box">
             <span>Código de sala:</span>
-            <strong id="connect-room-code">----</strong>
+            <strong id="connect-room-code">----------</strong>
           </div>
           <div class="connect-url-box" id="connect-url-text">...</div>
           <div class="connect-actions-row">
             <button class="btn-apple-primary" id="btn-switch-to-remote" type="button">Abrir Control aquí</button>
             <button class="btn-apple-secondary" id="btn-new-room-code" type="button">Nuevo código</button>
           </div>
+          <div class="connect-remote-inline" id="connect-remote-inline" style="display:none;">
+            <input type="text" id="input-remote-room-code" class="drive-input connect-room-input" placeholder="Código de sala del iPad..." autocomplete="off" spellcheck="false" aria-label="Código de sala del iPad">
+            <button class="btn-apple-primary" id="btn-confirm-remote-room" type="button">Conectar</button>
+          </div>
           <p class="modal-hint">
-            Toca la pantalla del iPad 1 vez al abrirla para habilitar el audio remoto en Safari iOS 12.
+            Canal cifrado extremo a extremo · Toca la pantalla del iPad 1 vez al abrirla para habilitar el audio remoto en Safari iOS 12.
           </p>
         </div>
       </div>
@@ -469,7 +444,7 @@
   </div>
 
   <!-- ==========================================
-       MODAL 4: MI MÚSICA · GOOGLE DRIVE
+       MODAL 3: MI MÚSICA · GOOGLE DRIVE
        ========================================== -->
   <div class="modal-backdrop" id="modal-drive" style="display:none;">
     <div class="modal-card modal-radios-card modal-drive-card">
@@ -477,7 +452,7 @@
         <h3>📁 Mi Música · Google Drive</h3>
         <div class="drive-header-actions">
           <button class="apple-mini-pill drive-gear" id="btn-drive-toggle-setup" type="button">⚙️ Configurar</button>
-          <button class="modal-close" data-close="modal-drive" type="button">✕</button>
+          <button class="modal-close" data-close="modal-drive" type="button" aria-label="Cerrar Mi Música">✕</button>
         </div>
       </div>
 
@@ -486,12 +461,12 @@
         <div class="steps-box drive-steps">
           <div class="step-item"><strong>1.</strong> En tu Google Drive crea una carpeta con tus <strong>.mp3 / .m4a</strong> (puedes crear subcarpetas adentro para separar Playlists). Haz clic derecho en la carpeta → <strong>Compartir</strong> → <strong>"Cualquier persona con el enlace" (Lector)</strong>.</div>
           <div class="step-item"><strong>2.</strong> En <strong>console.cloud.google.com</strong> habilita <em>Google Drive API</em> y en <em>Credenciales</em> crea una <strong>Clave de API (API Key)</strong> gratuita.</div>
-          <div class="step-item"><strong>3.</strong> Pega ambos datos abajo (si lo haces desde el Control Remoto de tu celular o PC, se enviará solo al iPad):</div>
+          <div class="step-item"><strong>3.</strong> Pega ambos datos abajo (si lo haces desde el Control Remoto, viaja cifrado al iPad):</div>
         </div>
 
         <div class="drive-inputs-grid">
           <input type="text" id="input-drive-folder" class="drive-input" placeholder="Enlace o ID de tu carpeta de Google Drive..." autocomplete="off" spellcheck="false">
-          <input type="text" id="input-drive-apikey" class="drive-input" placeholder="Google Drive API Key (AIzaSy...)" autocomplete="off" spellcheck="false">
+          <input type="password" id="input-drive-apikey" class="drive-input" placeholder="Google Drive API Key (AIzaSy...)" autocomplete="off" spellcheck="false">
         </div>
 
         <div class="drive-setup-actions">
@@ -527,27 +502,27 @@
   </div>
 
   <!-- ==========================================
-       MODAL 5: JELLYFIN HUB (MÚSICA + PELÍCULAS/SERIES)
+       MODAL 4: JELLYFIN HUB (MÚSICA + PELÍCULAS/SERIES)
        ========================================== -->
   <div class="modal-backdrop" id="modal-jellyfin" style="display:none;">
     <div class="modal-card modal-radios-card modal-jellyfin-card">
       <div class="modal-header">
         <div class="jf-header-left">
           <div class="jf-logo-badge">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
               <path d="M12 2.2c-2.6 0-9.2 12-7.9 14.3 1.3 2.3 14.5 2.3 15.8 0 1.3-2.3-5.3-14.3-7.9-14.3zm0 5.6c1.1 0 3.7 4.8 3.2 5.7-.5.9-5.9.9-6.4 0-.5-.9 2.1-5.7 3.2-5.7z"/>
             </svg>
           </div>
           <div class="jf-header-titles">
             <h3>Jellyfin</h3>
-            <span class="jf-header-sub" id="jf-header-sub">jellyfin.jifacorp.cl</span>
+            <span class="jf-header-sub" id="jf-header-sub">Conecta tu servidor multimedia</span>
           </div>
         </div>
 
         <div class="jf-header-actions">
-          <a id="jf-open-web-link" class="jf-header-btn" href="https://jellyfin.jifacorp.cl" target="_blank" rel="noopener">↗ Web</a>
+          <a id="jf-open-web-link" class="jf-header-btn" href="#" target="_blank" rel="noopener" style="display:none;">↗ Web</a>
           <button id="btn-jf-settings" class="jf-header-btn" type="button" title="Cuenta y Servidor">⚙ Cuenta</button>
-          <button class="modal-close" data-close="modal-jellyfin" type="button">✕</button>
+          <button class="modal-close" data-close="modal-jellyfin" type="button" aria-label="Cerrar Jellyfin">✕</button>
         </div>
       </div>
 
@@ -558,7 +533,7 @@
         </div>
 
         <div class="jf-inputs-grid">
-          <input type="text" id="input-jf-url" class="drive-input jf-input" value="https://jellyfin.jifacorp.cl" placeholder="https://jellyfin.jifacorp.cl" autocomplete="off" spellcheck="false">
+          <input type="url" id="input-jf-url" class="drive-input jf-input" value="" placeholder="https://jellyfin.tudominio.cl o http://192.168.1.x:8096" autocomplete="off" spellcheck="false">
           <input type="text" id="input-jf-user" class="drive-input jf-input" placeholder="Usuario de Jellyfin" autocomplete="username" spellcheck="false">
           <input type="password" id="input-jf-pass" class="drive-input jf-input" placeholder="Contraseña" autocomplete="current-password">
         </div>
@@ -594,7 +569,7 @@
           </div>
 
           <div class="jf-toolbar-right">
-            <input type="search" id="input-jf-search" class="drive-input jf-search-input" placeholder="Buscar películas, series o música..." autocomplete="off" spellcheck="false">
+            <input type="search" id="input-jf-search" class="drive-input jf-search-input" placeholder="Buscar películas, series o música..." autocomplete="off" spellcheck="false" aria-label="Buscar en Jellyfin">
             <button class="btn-apple-primary jf-play-all-btn" id="btn-jf-play-all" type="button" style="display:none;">▶ Reproducir</button>
             <button class="btn-apple-secondary jf-shuffle-btn" id="btn-jf-shuffle-all" type="button" style="display:none;">🔀 Aleatorio: OFF</button>
           </div>
@@ -613,7 +588,7 @@
   </div>
 
   <!-- ==========================================
-       MODAL 6: REPRODUCTOR DE VIDEO JELLYFIN
+       MODAL 5: REPRODUCTOR DE VIDEO JELLYFIN
        ========================================== -->
   <div class="jf-video-overlay" id="modal-jf-video" style="display:none;">
     <div class="jf-video-topbar">
@@ -628,7 +603,7 @@
         <select id="jf-video-subs" class="jf-video-select" aria-label="Subtítulos">
           <option value="-1" selected>Sin subtítulos</option>
         </select>
-        <a id="jf-video-open-web" class="jf-video-web-link" href="https://jellyfin.jifacorp.cl" target="_blank" rel="noopener">↗ Web</a>
+        <a id="jf-video-open-web" class="jf-video-web-link" href="#" target="_blank" rel="noopener" style="display:none;">↗ Web</a>
         <button class="jf-video-theater-btn" id="btn-jf-video-theater" type="button" title="Pantalla completa sin barra">⛶ Cine</button>
         <button class="jf-video-close-btn" id="btn-jf-video-close" type="button">✕ Cerrar</button>
       </div>
@@ -653,13 +628,13 @@
   </div>
 
   <!-- ==========================================
-       MODAL 7: TEMPORIZADOR PERSONALIZADO
+       MODAL 6: TEMPORIZADOR PERSONALIZADO
        ========================================== -->
   <div class="modal-backdrop" id="modal-timer" style="display:none;">
     <div class="modal-card modal-timer-card">
       <div class="modal-header">
         <h3>⏱ Personalizar Temporizador</h3>
-        <button class="modal-close" data-close="modal-timer" type="button">✕</button>
+        <button class="modal-close" data-close="modal-timer" type="button" aria-label="Cerrar temporizador">✕</button>
       </div>
       <div class="modal-body timer-modal-body">
         <div class="timer-quick-chips" id="timer-quick-chips">
@@ -676,29 +651,37 @@
           <div class="timer-stepper-box">
             <span class="timer-stepper-label">Minutos</span>
             <div class="timer-stepper-row">
-              <button class="timer-step-btn" id="btn-timer-min-down" type="button">−</button>
-              <input type="number" id="input-timer-mins" class="drive-input timer-num-input" value="15" min="0" max="999" inputmode="numeric">
-              <button class="timer-step-btn" id="btn-timer-min-up" type="button">+</button>
+              <button class="timer-step-btn" id="btn-timer-min-down" type="button" aria-label="Restar un minuto">−</button>
+              <input type="number" id="input-timer-mins" class="drive-input timer-num-input" value="15" min="0" max="999" inputmode="numeric" aria-label="Minutos">
+              <button class="timer-step-btn" id="btn-timer-min-up" type="button" aria-label="Sumar un minuto">+</button>
             </div>
           </div>
 
           <div class="timer-stepper-box">
             <span class="timer-stepper-label">Segundos</span>
             <div class="timer-stepper-row">
-              <button class="timer-step-btn" id="btn-timer-sec-down" type="button">−</button>
-              <input type="number" id="input-timer-secs" class="drive-input timer-num-input" value="0" min="0" max="59" inputmode="numeric">
-              <button class="timer-step-btn" id="btn-timer-sec-up" type="button">+</button>
+              <button class="timer-step-btn" id="btn-timer-sec-down" type="button" aria-label="Restar cinco segundos">−</button>
+              <input type="number" id="input-timer-secs" class="drive-input timer-num-input" value="0" min="0" max="59" inputmode="numeric" aria-label="Segundos">
+              <button class="timer-step-btn" id="btn-timer-sec-up" type="button" aria-label="Sumar cinco segundos">+</button>
             </div>
           </div>
         </div>
 
-        <input type="text" id="input-timer-label" class="drive-input timer-label-input" placeholder="Etiqueta opcional (ej: Horno, Té, Pasta...)" maxlength="28" autocomplete="off">
+        <input type="text" id="input-timer-label" class="drive-input timer-label-input" placeholder="Etiqueta opcional (ej: Horno, Té, Pasta...)" maxlength="28" autocomplete="off" aria-label="Etiqueta opcional">
 
         <button class="btn-apple-primary timer-start-custom-btn" id="btn-timer-custom-start" type="button">▶ Iniciar Temporizador</button>
       </div>
     </div>
   </div>
 
-  <script src="app.js?v=26"></script></script>
+  <!-- SCRIPTS MODULARES (100% COMPATIBLES CON SAFARI IOS 12.5.7) -->
+  <script src="js/crypto-sync.js?v=28"></script>
+  <script src="js/qr.js?v=28"></script>
+  <script src="js/radios-catalog.js?v=28"></script>
+  <script src="js/weather.js?v=28"></script>
+  <script src="js/timer.js?v=28"></script>
+  <script src="js/drive.js?v=28"></script>
+  <script src="js/jellyfin.js?v=28"></script>
+  <script src="app.js?v=28"></script>
 </body>
 </html>
