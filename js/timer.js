@@ -1,10 +1,13 @@
-// SMART WALL · TEMPORIZADOR APPLE (5 MIN · 10 MIN · PERSONALIZAR)
-// Intervalo bajo demanda (cero consumo de CPU en reposo) y sincronización remota
+// SMART WALL · TEMPORIZADORES MÚLTIPLES (hasta 4 a la vez)
+// Intervalo bajo demanda (cero consumo de CPU en reposo) y sincronización remota.
 
 (function(global) {
   'use strict';
 
   var SmartWall = global.SmartWall = global.SmartWall || {};
+
+  var MAX_TIMERS = 4;
+  var STORAGE_KEY = 'smartwall_timers';
 
   var isRemoteGetter = function() { return false; };
   var publishStateCb = function() {};
@@ -14,6 +17,7 @@
   var elTimerDisplay = null;
   var elTimerStatusText = null;
   var elTimerActiveBtns = null;
+  var elTimerBadge = null;
   var btnTimerToggle = null;
   var btnTimerReset = null;
   var btnTimer5 = null;
@@ -22,6 +26,7 @@
 
   var elRemoteTimerDisplay = null;
   var elRemoteTimerStatus = null;
+  var elRemoteTimerList = null;
   var btnRemoteTimer5 = null;
   var btnRemoteTimer10 = null;
   var btnRemoteTimerCustom = null;
@@ -29,196 +34,230 @@
   var btnRemoteTimerReset = null;
 
   var modalTimer = null;
+  var elTimerList = null;
   var inputTimerMins = null;
   var inputTimerSecs = null;
   var inputTimerLabel = null;
   var btnTimerCustomStart = null;
 
-  var timerState = {
-    status: 'idle',
-    totalSec: 0,
-    remainingSec: 0,
-    endAt: 0,
-    label: '',
-    activePreset: 0
-  };
-
-  var timerAudioCtx = null;
-  var timerAlarmInterval = null;
-  var timerAlarmCount = 0;
-  var timerTickInterval = null;
-  var timerExactFinishTimeout = null;
+  // [{ id, status: running|paused|ringing, totalSec, remainingSec, endAt, label, preset }]
+  var timers = [];
+  var tickInterval = null;
+  var exactFinishTimeout = null;
 
   function pad2(n) {
     return n < 10 ? '0' + n : String(n);
   }
 
-  function formatTimerClock(sec) {
+  function formatClock(sec) {
     var safe = Math.max(0, Math.floor(sec || 0));
     var hrs = Math.floor(safe / 3600);
     var mins = Math.floor((safe % 3600) / 60);
     var secs = safe % 60;
-    if (hrs > 0) {
-      return hrs + ':' + pad2(mins) + ':' + pad2(secs);
-    }
+    if (hrs > 0) return hrs + ':' + pad2(mins) + ':' + pad2(secs);
     return pad2(mins) + ':' + pad2(secs);
   }
 
+  function newId() {
+    return 't' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+  }
+
   function unlockTimerAudio() {
-    try {
-      var Ctx = global.AudioContext || global.webkitAudioContext;
-      if (!Ctx) return;
-      if (!timerAudioCtx) {
-        timerAudioCtx = new Ctx();
-      }
-      if (timerAudioCtx.state === 'suspended' && typeof timerAudioCtx.resume === 'function') {
-        timerAudioCtx.resume();
-      }
-    } catch (e) {}
+    if (SmartWall.Ringer) SmartWall.Ringer.unlock();
   }
 
-  function playTimerChimeOnce() {
-    try {
-      var Ctx = global.AudioContext || global.webkitAudioContext;
-      if (!Ctx) return;
-      if (!timerAudioCtx) timerAudioCtx = new Ctx();
-      if (timerAudioCtx.state === 'suspended' && typeof timerAudioCtx.resume === 'function') {
-        timerAudioCtx.resume();
-      }
-
-      var now = timerAudioCtx.currentTime;
-      // Doble arpegio (2 repeticiones) con onda triangular: más audible en el
-      // altavoz pequeño del iPad que una senoidal pura.
-      var notes = [880, 1108.73, 1318.51, 880, 1108.73, 1318.51];
-      for (var i = 0; i < notes.length; i++) {
-        var osc = timerAudioCtx.createOscillator();
-        var gain = timerAudioCtx.createGain();
-        var start = now + i * 0.14 + (i >= 3 ? 0.35 : 0);
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(notes[i], start);
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(0.7, start + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.45);
-        osc.connect(gain);
-        gain.connect(timerAudioCtx.destination);
-        osc.start(start);
-        osc.stop(start + 0.48);
-      }
-    } catch (e) {}
-  }
-
-  function stopTimerAlarm() {
-    if (timerAlarmInterval) {
-      clearInterval(timerAlarmInterval);
-      timerAlarmInterval = null;
+  function liveRem(t) {
+    if (t.status === 'running' && t.endAt > 0) {
+      return Math.max(0, Math.ceil((t.endAt - Date.now()) / 1000));
     }
-    timerAlarmCount = 0;
+    return Math.max(0, Math.floor(t.remainingSec || 0));
   }
 
-  function startTimerAlarm() {
-    stopTimerAlarm();
-    if (isRemoteGetter()) return;
-    playTimerChimeOnce();
-    timerAlarmInterval = setInterval(function() {
-      timerAlarmCount++;
-      if (timerAlarmCount >= 25 || timerState.status !== 'ringing') {
-        stopTimerAlarm();
+  function findTimer(id) {
+    for (var i = 0; i < timers.length; i++) {
+      if (timers[i].id === id) return timers[i];
+    }
+    return null;
+  }
+
+  function removeTimer(id) {
+    for (var i = 0; i < timers.length; i++) {
+      if (timers[i].id === id) {
+        timers.splice(i, 1);
         return;
       }
-      playTimerChimeOnce();
-    }, 2200);
+    }
+  }
+
+  // Temporizador "principal": el que suena, si no el que termina antes, si no uno en pausa.
+  function getPrimary() {
+    var best = null;
+    var i;
+    for (i = 0; i < timers.length; i++) {
+      if (timers[i].status === 'ringing') return timers[i];
+    }
+    for (i = 0; i < timers.length; i++) {
+      if (timers[i].status === 'running' && (!best || liveRem(timers[i]) < liveRem(best))) best = timers[i];
+    }
+    if (best) return best;
+    for (i = 0; i < timers.length; i++) {
+      if (timers[i].status === 'paused') return timers[i];
+    }
+    return null;
   }
 
   function stopTickLoop() {
-    if (timerTickInterval) {
-      clearInterval(timerTickInterval);
-      timerTickInterval = null;
+    if (tickInterval) {
+      clearInterval(tickInterval);
+      tickInterval = null;
     }
-    if (timerExactFinishTimeout) {
-      clearTimeout(timerExactFinishTimeout);
-      timerExactFinishTimeout = null;
+    if (exactFinishTimeout) {
+      clearTimeout(exactFinishTimeout);
+      exactFinishTimeout = null;
     }
   }
 
-  function onTick() {
-    if (timerState.status !== 'running') {
-      stopTickLoop();
-      return;
-    }
-    var rem = getLiveTimerRemainingSec();
-    timerState.remainingSec = rem;
+  function save() {
+    if (isRemoteGetter()) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(timers));
+    } catch (e) {}
+  }
 
-    if (rem <= 0 && !isRemoteGetter()) {
-      stopTickLoop();
-      timerState.status = 'ringing';
-      timerState.remainingSec = 0;
-      timerState.endAt = 0;
-      saveTimerState();
-      renderTimerUI();
-      startTimerAlarm();
-      publishStateCb();
-    } else {
-      renderTimerUI();
-      if (rem <= 0 && isRemoteGetter()) {
-        stopTickLoop();
-      }
+  function anyRunning() {
+    for (var i = 0; i < timers.length; i++) {
+      if (timers[i].status === 'running') return true;
     }
+    return false;
   }
 
   function syncTickLoop() {
     stopTickLoop();
-    if (timerState.status !== 'running') return;
+    if (!anyRunning()) return;
+    tickInterval = setInterval(onTick, 1000);
 
-    timerTickInterval = setInterval(onTick, 1000);
-
-    if (timerState.endAt > 0) {
-      var msLeft = Math.max(50, timerState.endAt - Date.now() + 30);
-      if (msLeft < 24 * 3600 * 1000) {
-        timerExactFinishTimeout = setTimeout(onTick, msLeft);
+    var soonest = 0;
+    for (var i = 0; i < timers.length; i++) {
+      if (timers[i].status === 'running' && timers[i].endAt > 0) {
+        if (!soonest || timers[i].endAt < soonest) soonest = timers[i].endAt;
       }
     }
-  }
-
-  function saveTimerState() {
-    if (isRemoteGetter()) return;
-    try {
-      localStorage.setItem('smartwall_timer_state', JSON.stringify(timerState));
-    } catch (e) {}
-  }
-
-  function getLiveTimerRemainingSec() {
-    if (timerState.status === 'running' && timerState.endAt > 0) {
-      return Math.max(0, Math.ceil((timerState.endAt - Date.now()) / 1000));
+    if (soonest) {
+      var msLeft = Math.max(50, soonest - Date.now() + 30);
+      if (msLeft < 24 * 3600 * 1000) exactFinishTimeout = setTimeout(onTick, msLeft);
     }
-    return Math.max(0, Math.floor(timerState.remainingSec || 0));
   }
 
-  function renderTimerUI() {
-    var rem = getLiveTimerRemainingSec();
-    var formatted = formatTimerClock(rem);
-    var st = timerState.status;
+  function onTick() {
+    var changed = false;
+    var remote = isRemoteGetter();
+    var liveLeft = false;
+
+    for (var i = 0; i < timers.length; i++) {
+      var t = timers[i];
+      if (t.status !== 'running') continue;
+      var rem = liveRem(t);
+      t.remainingSec = rem;
+      if (rem <= 0 && !remote) {
+        t.status = 'ringing';
+        t.remainingSec = 0;
+        t.endAt = 0;
+        if (SmartWall.Ringer) SmartWall.Ringer.start('timer:' + t.id);
+        changed = true;
+      } else if (rem > 0) {
+        liveLeft = true;
+      }
+    }
+
+    if (changed) {
+      save();
+      renderUI();
+      syncTickLoop();
+      publishStateCb();
+      return;
+    }
+    renderUI();
+    if (!liveLeft) stopTickLoop();
+  }
+
+  function statusLabel(t) {
+    if (t.status === 'ringing') return '🔔 ' + (t.label || '¡Tiempo terminado!');
+    if (t.status === 'paused') return (t.label ? t.label + ' · ' : '') + 'En pausa';
+    return t.label || 'En marcha';
+  }
+
+  function makeBtn(cls, text, label, handler) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = cls;
+    b.textContent = text;
+    b.setAttribute('aria-label', label);
+    b.addEventListener('click', handler);
+    return b;
+  }
+
+  function renderList(container) {
+    if (!container) return;
+    while (container.firstChild) container.removeChild(container.firstChild);
+    if (timers.length === 0) {
+      container.style.display = 'none';
+      return;
+    }
+    container.style.display = 'block';
+    for (var i = 0; i < timers.length; i++) {
+      (function(t) {
+        var row = document.createElement('div');
+        row.className = 'timer-list-row' + (t.status === 'ringing' ? ' ringing' : '');
+        var time = document.createElement('span');
+        time.className = 'timer-list-time';
+        time.textContent = formatClock(liveRem(t));
+        var name = document.createElement('span');
+        name.className = 'timer-list-name';
+        name.textContent = statusLabel(t);
+        row.appendChild(time);
+        row.appendChild(name);
+        if (t.status !== 'ringing') {
+          row.appendChild(makeBtn('timer-ctrl-btn', t.status === 'running' ? '⏸' : '▶',
+            t.status === 'running' ? 'Pausar' : 'Reanudar', function() { toggleTimer(t.id); }));
+        }
+        row.appendChild(makeBtn('timer-ctrl-btn stop', '✕', 'Detener', function() { resetTimer(t.id); }));
+        container.appendChild(row);
+      })(timers[i]);
+    }
+  }
+
+  function renderUI() {
+    var p = getPrimary();
+    var formatted = p ? formatClock(liveRem(p)) : '00:00';
+    var st = p ? p.status : 'idle';
     var isRunning = st === 'running';
     var isPaused = st === 'paused';
     var isRinging = st === 'ringing';
-    var isActive = isRunning || isPaused || isRinging;
+    var isActive = !!p;
 
     var remoteStatusText = 'Listo';
     var inlineStatusText = '';
-    if (isRunning) {
-      remoteStatusText = timerState.label ? timerState.label : 'En marcha';
-      inlineStatusText = timerState.label ? timerState.label : '';
-    } else if (isPaused) {
-      remoteStatusText = (timerState.label ? timerState.label + ' · ' : '') + 'En pausa';
-      inlineStatusText = timerState.label ? (timerState.label + ' · Pausa') : 'Pausa';
-    } else if (isRinging) {
-      remoteStatusText = '🔔 ' + (timerState.label ? timerState.label + ' · ' : '') + '¡Tiempo terminado!';
-      inlineStatusText = '🔔 ' + (timerState.label ? timerState.label : '¡Tiempo terminado!');
+    if (p) {
+      if (isRunning) {
+        remoteStatusText = p.label ? p.label : 'En marcha';
+        inlineStatusText = p.label ? p.label : '';
+      } else if (isPaused) {
+        remoteStatusText = (p.label ? p.label + ' · ' : '') + 'En pausa';
+        inlineStatusText = p.label ? (p.label + ' · Pausa') : 'Pausa';
+      } else if (isRinging) {
+        remoteStatusText = '🔔 ' + (p.label ? p.label + ' · ' : '') + '¡Tiempo terminado!';
+        inlineStatusText = '🔔 ' + (p.label ? p.label : '¡Tiempo terminado!');
+      }
     }
 
     if (elTimerDisplay) elTimerDisplay.textContent = formatted;
     if (elTimerStatusText) {
       elTimerStatusText.textContent = inlineStatusText;
       elTimerStatusText.style.display = inlineStatusText ? 'inline-block' : 'none';
+    }
+    if (elTimerBadge) {
+      elTimerBadge.textContent = '+' + (timers.length - 1);
+      elTimerBadge.style.display = timers.length > 1 ? 'inline-block' : 'none';
     }
     if (widgetTimer) {
       widgetTimer.classList.toggle('running', isRunning);
@@ -230,73 +269,89 @@
       btnTimerToggle.textContent = isRunning ? '⏸' : '▶';
       btnTimerToggle.setAttribute('aria-label', isRunning ? 'Pausar temporizador' : 'Reanudar temporizador');
     }
-    if (btnTimer5) btnTimer5.classList.toggle('active', isActive && timerState.activePreset === 5);
-    if (btnTimer10) btnTimer10.classList.toggle('active', isActive && timerState.activePreset === 10);
-    if (btnTimerCustom) btnTimerCustom.classList.toggle('active', isActive && timerState.activePreset === 0);
+    var pre = p ? p.preset : -1;
+    if (btnTimer5) btnTimer5.classList.toggle('active', pre === 5);
+    if (btnTimer10) btnTimer10.classList.toggle('active', pre === 10);
+    if (btnTimerCustom) btnTimerCustom.classList.toggle('active', isActive && pre === 0);
 
-    // Vista Control Remoto
     if (elRemoteTimerDisplay) elRemoteTimerDisplay.textContent = formatted;
-    if (elRemoteTimerStatus) elRemoteTimerStatus.textContent = remoteStatusText;
+    if (elRemoteTimerStatus) {
+      elRemoteTimerStatus.textContent = remoteStatusText + (timers.length > 1 ? ' · +' + (timers.length - 1) : '');
+    }
     if (btnRemoteTimerToggle) {
       btnRemoteTimerToggle.style.display = (isRunning || isPaused) ? 'inline-flex' : 'none';
       btnRemoteTimerToggle.textContent = isRunning ? '⏸' : '▶';
       btnRemoteTimerToggle.setAttribute('aria-label', isRunning ? 'Pausar temporizador' : 'Reanudar temporizador');
     }
-    if (btnRemoteTimerReset) {
-      btnRemoteTimerReset.style.display = isActive ? 'inline-flex' : 'none';
-    }
-    if (btnRemoteTimer5) btnRemoteTimer5.classList.toggle('active', isActive && timerState.activePreset === 5);
-    if (btnRemoteTimer10) btnRemoteTimer10.classList.toggle('active', isActive && timerState.activePreset === 10);
+    if (btnRemoteTimerReset) btnRemoteTimerReset.style.display = isActive ? 'inline-flex' : 'none';
+    if (btnRemoteTimer5) btnRemoteTimer5.classList.toggle('active', pre === 5);
+    if (btnRemoteTimer10) btnRemoteTimer10.classList.toggle('active', pre === 10);
+
+    renderList(elRemoteTimerList);
+    renderList(elTimerList);
   }
 
   function startTimer(seconds, label, presetMins) {
     var secs = Math.max(1, Math.floor(seconds || 0));
-    stopTimerAlarm();
     unlockTimerAudio();
-    timerState = {
+    if (timers.length >= MAX_TIMERS) {
+      // Reemplaza el más antiguo que ya no corre; si todos corren, descarta el más antiguo.
+      var drop = 0;
+      for (var i = 0; i < timers.length; i++) {
+        if (timers[i].status !== 'running') { drop = i; break; }
+      }
+      resetTimer(timers[drop].id, true);
+    }
+    timers.push({
+      id: newId(),
       status: 'running',
       totalSec: secs,
       remainingSec: secs,
       endAt: Date.now() + secs * 1000,
       label: String(label || '').trim(),
-      activePreset: presetMins || 0
-    };
-    saveTimerState();
-    renderTimerUI();
+      preset: presetMins || 0
+    });
+    save();
+    renderUI();
     syncTickLoop();
     publishStateCb();
   }
 
-  function toggleTimerPause() {
+  function toggleTimer(id) {
     unlockTimerAudio();
-    if (timerState.status === 'running') {
-      var rem = getLiveTimerRemainingSec();
-      timerState.status = 'paused';
-      timerState.remainingSec = rem;
-      timerState.endAt = 0;
-    } else if (timerState.status === 'paused' && timerState.remainingSec > 0) {
-      timerState.status = 'running';
-      timerState.endAt = Date.now() + timerState.remainingSec * 1000;
+    var t = id ? findTimer(id) : getPrimary();
+    if (!t) return;
+    if (isRemoteGetter()) {
+      sendCommandCb({ type: 'cmd', action: 'timer_toggle', id: t.id });
+      return;
     }
-    saveTimerState();
-    renderTimerUI();
+    if (t.status === 'running') {
+      t.remainingSec = liveRem(t);
+      t.status = 'paused';
+      t.endAt = 0;
+    } else if (t.status === 'paused' && t.remainingSec > 0) {
+      t.status = 'running';
+      t.endAt = Date.now() + t.remainingSec * 1000;
+    }
+    save();
+    renderUI();
     syncTickLoop();
     publishStateCb();
   }
 
-  function resetTimer() {
-    stopTimerAlarm();
-    stopTickLoop();
-    timerState = {
-      status: 'idle',
-      totalSec: 0,
-      remainingSec: 0,
-      endAt: 0,
-      label: '',
-      activePreset: 0
-    };
-    saveTimerState();
-    renderTimerUI();
+  function resetTimer(id, silent) {
+    var t = id ? findTimer(id) : getPrimary();
+    if (!t) return;
+    if (isRemoteGetter()) {
+      sendCommandCb({ type: 'cmd', action: 'timer_reset', id: t.id });
+      return;
+    }
+    if (SmartWall.Ringer) SmartWall.Ringer.stop('timer:' + t.id);
+    removeTimer(t.id);
+    if (silent) return;
+    save();
+    renderUI();
+    syncTickLoop();
     publishStateCb();
   }
 
@@ -305,30 +360,34 @@
   }
 
   function getSyncState() {
-    return {
-      st: timerState.status,
-      rem: getLiveTimerRemainingSec(),
-      end: timerState.endAt,
-      lbl: timerState.label,
-      pre: timerState.activePreset
-    };
+    var out = [];
+    for (var i = 0; i < timers.length; i++) {
+      var t = timers[i];
+      out.push({ id: t.id, st: t.status, rem: liveRem(t), lbl: t.label, pre: t.preset });
+    }
+    return out;
   }
 
-  function applyRemoteState(remoteTimer) {
-    if (!remoteTimer) return;
-    var rem = remoteTimer.rem || 0;
-    var st = remoteTimer.st || 'idle';
-    // Anclar el conteo regresivo local al tiempo restante recibido para evitar desfase de relojes
-    var computedEnd = st === 'running' ? (Date.now() + rem * 1000) : 0;
-    timerState = {
-      status: st,
-      totalSec: rem,
-      remainingSec: rem,
-      endAt: computedEnd,
-      label: remoteTimer.lbl || '',
-      activePreset: remoteTimer.pre || 0
-    };
-    renderTimerUI();
+  function applyRemoteState(list) {
+    if (!Array.isArray(list)) return;
+    var next = [];
+    for (var i = 0; i < list.length && i < MAX_TIMERS; i++) {
+      var r = list[i] || {};
+      var st = r.st === 'running' || r.st === 'paused' || r.st === 'ringing' ? r.st : 'paused';
+      var rem = Math.max(0, Math.floor(r.rem || 0));
+      next.push({
+        id: String(r.id || ('r' + i)),
+        status: st,
+        totalSec: rem,
+        remainingSec: rem,
+        // Anclado al tiempo restante recibido para evitar desfase entre relojes
+        endAt: st === 'running' ? Date.now() + rem * 1000 : 0,
+        label: r.lbl || '',
+        preset: r.pre || 0
+      });
+    }
+    timers = next;
+    renderUI();
     syncTickLoop();
   }
 
@@ -347,6 +406,32 @@
     inputEl.value = String(next);
   }
 
+  function loadSaved() {
+    try {
+      var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      if (!Array.isArray(saved)) return;
+      for (var i = 0; i < saved.length && timers.length < MAX_TIMERS; i++) {
+        var t = saved[i];
+        if (!t || !t.id) continue;
+        if (t.status === 'running' && t.endAt > 0) {
+          var left = Math.ceil((t.endAt - Date.now()) / 1000);
+          if (left > 0) {
+            t.remainingSec = left;
+            timers.push(t);
+          } else {
+            // Terminó mientras la página estaba cerrada: avisar al volver
+            t.status = 'ringing';
+            t.remainingSec = 0;
+            t.endAt = 0;
+            timers.push(t);
+          }
+        } else if (t.status === 'paused' && t.remainingSec > 0) {
+          timers.push(t);
+        }
+      }
+    } catch (e) {}
+  }
+
   function init(opts) {
     var options = opts || {};
     if (typeof options.isRemoteMode === 'function') isRemoteGetter = options.isRemoteMode;
@@ -357,6 +442,7 @@
     elTimerDisplay = document.getElementById('timer-display');
     elTimerStatusText = document.getElementById('timer-status-text');
     elTimerActiveBtns = document.getElementById('timer-active-btns');
+    elTimerBadge = document.getElementById('timer-count-badge');
     btnTimerToggle = document.getElementById('btn-timer-toggle');
     btnTimerReset = document.getElementById('btn-timer-reset');
     btnTimer5 = document.getElementById('btn-timer-5');
@@ -365,6 +451,7 @@
 
     elRemoteTimerDisplay = document.getElementById('remote-timer-display');
     elRemoteTimerStatus = document.getElementById('remote-timer-status');
+    elRemoteTimerList = document.getElementById('remote-timer-list');
     btnRemoteTimer5 = document.getElementById('btn-remote-timer-5');
     btnRemoteTimer10 = document.getElementById('btn-remote-timer-10');
     btnRemoteTimerCustom = document.getElementById('btn-remote-timer-custom');
@@ -372,52 +459,33 @@
     btnRemoteTimerReset = document.getElementById('btn-remote-timer-reset');
 
     modalTimer = document.getElementById('modal-timer');
+    elTimerList = document.getElementById('timer-list');
     inputTimerMins = document.getElementById('input-timer-mins');
     inputTimerSecs = document.getElementById('input-timer-secs');
     inputTimerLabel = document.getElementById('input-timer-label');
     btnTimerCustomStart = document.getElementById('btn-timer-custom-start');
 
     if (!isRemoteGetter()) {
-      try {
-        var savedTimer = JSON.parse(localStorage.getItem('smartwall_timer_state') || 'null');
-        if (savedTimer && savedTimer.status) {
-          if (savedTimer.status === 'running' && savedTimer.endAt > 0) {
-            var left = Math.ceil((savedTimer.endAt - Date.now()) / 1000);
-            if (left > 0) {
-              timerState = savedTimer;
-              timerState.remainingSec = left;
-            } else {
-              timerState = { status: 'idle', totalSec: 0, remainingSec: 0, endAt: 0, label: '', activePreset: 0 };
-              saveTimerState();
-            }
-          } else if (savedTimer.status === 'paused' && savedTimer.remainingSec > 0) {
-            timerState = savedTimer;
-          }
-        }
-      } catch (e) {}
+      loadSaved();
+      for (var r = 0; r < timers.length; r++) {
+        if (timers[r].status === 'ringing' && SmartWall.Ringer) SmartWall.Ringer.start('timer:' + timers[r].id);
+      }
     }
 
-    renderTimerUI();
+    renderUI();
     syncTickLoop();
 
-    if (btnTimer5) {
-      btnTimer5.addEventListener('click', function() { startTimer(5 * 60, '', 5); });
-    }
-    if (btnTimer10) {
-      btnTimer10.addEventListener('click', function() { startTimer(10 * 60, '', 10); });
-    }
+    if (btnTimer5) btnTimer5.addEventListener('click', function() { startTimer(5 * 60, '', 5); });
+    if (btnTimer10) btnTimer10.addEventListener('click', function() { startTimer(10 * 60, '', 10); });
     if (btnTimerCustom) {
       btnTimerCustom.addEventListener('click', function() {
         unlockTimerAudio();
         openTimerCustomModal();
       });
     }
-    if (btnTimerToggle) {
-      btnTimerToggle.addEventListener('click', toggleTimerPause);
-    }
-    if (btnTimerReset) {
-      btnTimerReset.addEventListener('click', resetTimer);
-    }
+    if (elTimerBadge) elTimerBadge.addEventListener('click', openTimerCustomModal);
+    if (btnTimerToggle) btnTimerToggle.addEventListener('click', function() { toggleTimer(); });
+    if (btnTimerReset) btnTimerReset.addEventListener('click', function() { resetTimer(); });
 
     if (btnRemoteTimer5) {
       btnRemoteTimer5.addEventListener('click', function() {
@@ -429,27 +497,15 @@
         sendCommandCb({ type: 'cmd', action: 'timer_start', seconds: 600, label: '', preset: 10 });
       });
     }
-    if (btnRemoteTimerCustom) {
-      btnRemoteTimerCustom.addEventListener('click', openTimerCustomModal);
-    }
-    if (btnRemoteTimerToggle) {
-      btnRemoteTimerToggle.addEventListener('click', function() {
-        sendCommandCb({ type: 'cmd', action: 'timer_toggle' });
-      });
-    }
-    if (btnRemoteTimerReset) {
-      btnRemoteTimerReset.addEventListener('click', function() {
-        sendCommandCb({ type: 'cmd', action: 'timer_reset' });
-      });
-    }
+    if (btnRemoteTimerCustom) btnRemoteTimerCustom.addEventListener('click', openTimerCustomModal);
+    if (btnRemoteTimerToggle) btnRemoteTimerToggle.addEventListener('click', function() { toggleTimer(); });
+    if (btnRemoteTimerReset) btnRemoteTimerReset.addEventListener('click', function() { resetTimer(); });
 
     var timerChipPills = document.querySelectorAll('#timer-quick-chips .filter-pill');
     for (var i = 0; i < timerChipPills.length; i++) {
       (function(chip) {
         chip.addEventListener('click', function() {
-          for (var c = 0; c < timerChipPills.length; c++) {
-            timerChipPills[c].classList.remove('active');
-          }
+          for (var c = 0; c < timerChipPills.length; c++) timerChipPills[c].classList.remove('active');
           chip.classList.add('active');
           var m = parseInt(chip.getAttribute('data-mins'), 10) || 1;
           if (inputTimerMins) inputTimerMins.value = String(m);
@@ -462,7 +518,6 @@
     var btnTimerMinUp = document.getElementById('btn-timer-min-up');
     var btnTimerSecDown = document.getElementById('btn-timer-sec-down');
     var btnTimerSecUp = document.getElementById('btn-timer-sec-up');
-
     if (btnTimerMinDown) btnTimerMinDown.addEventListener('click', function() { stepInputValue(inputTimerMins, -1, 0, 999, false); });
     if (btnTimerMinUp) btnTimerMinUp.addEventListener('click', function() { stepInputValue(inputTimerMins, 1, 0, 999, false); });
     if (btnTimerSecDown) btnTimerSecDown.addEventListener('click', function() { stepInputValue(inputTimerSecs, -5, 0, 55, true); });
@@ -476,7 +531,6 @@
         if (total <= 0) return;
         var lbl = inputTimerLabel ? String(inputTimerLabel.value || '').trim() : '';
         if (modalTimer) modalTimer.style.display = 'none';
-
         if (isRemoteGetter()) {
           sendCommandCb({ type: 'cmd', action: 'timer_start', seconds: total, label: lbl, preset: 0 });
         } else {
@@ -489,10 +543,22 @@
   SmartWall.Timer = {
     init: init,
     startTimer: startTimer,
-    toggleTimerPause: toggleTimerPause,
+    toggleTimerPause: toggleTimer,
     resetTimer: resetTimer,
     unlockTimerAudio: unlockTimerAudio,
     getSyncState: getSyncState,
-    applyRemoteState: applyRemoteState
+    applyRemoteState: applyRemoteState,
+    restoreLocal: function() {
+      timers = [];
+      loadSaved();
+      renderUI();
+      syncTickLoop();
+    },
+    isBusy: function() {
+      for (var i = 0; i < timers.length; i++) {
+        if (timers[i].status === 'running' || timers[i].status === 'ringing') return true;
+      }
+      return false;
+    }
   };
 })(window);

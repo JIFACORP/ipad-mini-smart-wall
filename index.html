@@ -10,7 +10,7 @@
   <title>Smart Wall · Temuco</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=28">
+  <link rel="stylesheet" href="style.css?v=29">
 </head>
 <body>
   <!-- CAPA DE ATENUACIÓN REAL PARA MODO NOCHE EN PARED -->
@@ -78,6 +78,7 @@
                 <span class="timer-dot" id="timer-dot"></span>
                 <span class="timer-display" id="timer-display">00:00</span>
                 <span class="timer-status-text timer-inline-status" id="timer-status-text"></span>
+                <button class="timer-count-badge" id="timer-count-badge" type="button" style="display:none;" aria-label="Ver todos los temporizadores"></button>
                 <div class="timer-active-btns" id="timer-active-btns" style="display:none;">
                   <button class="timer-ctrl-btn" id="btn-timer-toggle" type="button" title="Pausar o reanudar" aria-label="Pausar o reanudar temporizador">⏸</button>
                   <button class="timer-ctrl-btn stop" id="btn-timer-reset" type="button" title="Detener" aria-label="Detener temporizador">✕</button>
@@ -88,6 +89,7 @@
                 <button class="timer-preset-pill" id="btn-timer-5" type="button">5 min</button>
                 <button class="timer-preset-pill" id="btn-timer-10" type="button">10 min</button>
                 <button class="timer-preset-pill custom" id="btn-timer-custom" type="button">Personalizar</button>
+                <button class="timer-preset-pill alarm" id="btn-alarm-open" type="button" aria-label="Alarmas">⏰ Alarma</button>
               </div>
             </div>
           </div>
@@ -320,10 +322,12 @@
           <button class="timer-preset-pill" id="btn-remote-timer-5" type="button">5 min</button>
           <button class="timer-preset-pill" id="btn-remote-timer-10" type="button">10 min</button>
           <button class="timer-preset-pill custom" id="btn-remote-timer-custom" type="button">Personalizar</button>
+          <button class="timer-preset-pill alarm" id="btn-remote-alarm" type="button" aria-label="Alarmas">⏰ Alarma</button>
           <button class="timer-ctrl-btn" id="btn-remote-timer-toggle" type="button" style="display:none;" aria-label="Pausar o reanudar temporizador">⏸</button>
           <button class="timer-ctrl-btn stop" id="btn-remote-timer-reset" type="button" style="display:none;" aria-label="Detener temporizador">✕</button>
         </div>
       </div>
+      <div class="timer-list" id="remote-timer-list" style="display:none;"></div>
     </div>
 
     <div class="remote-section-row">
@@ -637,6 +641,7 @@
         <button class="modal-close" data-close="modal-timer" type="button" aria-label="Cerrar temporizador">✕</button>
       </div>
       <div class="modal-body timer-modal-body">
+        <div class="timer-list" id="timer-list" style="display:none;"></div>
         <div class="timer-quick-chips" id="timer-quick-chips">
           <button class="filter-pill" data-mins="1" type="button">1 min</button>
           <button class="filter-pill" data-mins="3" type="button">3 min</button>
@@ -674,14 +679,68 @@
     </div>
   </div>
 
+  <!-- ==========================================
+       MODAL 7: ALARMAS
+       ========================================== -->
+  <div class="modal-backdrop" id="modal-alarm" style="display:none;">
+    <div class="modal-card modal-timer-card">
+      <div class="modal-header">
+        <h3>⏰ Alarmas</h3>
+        <button class="modal-close" data-close="modal-alarm" type="button" aria-label="Cerrar alarmas">✕</button>
+      </div>
+      <div class="modal-body timer-modal-body">
+        <div class="timer-list" id="alarm-list"></div>
+        <div class="timer-stepper-grid">
+          <div class="timer-stepper-box">
+            <span class="timer-stepper-label">Hora</span>
+            <div class="timer-stepper-row">
+              <button class="timer-step-btn" id="btn-alarm-h-down" type="button" aria-label="Restar una hora">−</button>
+              <input type="number" id="input-alarm-h" class="drive-input timer-num-input" value="07" min="0" max="23" inputmode="numeric" aria-label="Hora">
+              <button class="timer-step-btn" id="btn-alarm-h-up" type="button" aria-label="Sumar una hora">+</button>
+            </div>
+          </div>
+          <div class="timer-stepper-box">
+            <span class="timer-stepper-label">Minutos</span>
+            <div class="timer-stepper-row">
+              <button class="timer-step-btn" id="btn-alarm-m-down" type="button" aria-label="Restar cinco minutos">−</button>
+              <input type="number" id="input-alarm-m" class="drive-input timer-num-input" value="00" min="0" max="59" inputmode="numeric" aria-label="Minutos">
+              <button class="timer-step-btn" id="btn-alarm-m-up" type="button" aria-label="Sumar cinco minutos">+</button>
+            </div>
+          </div>
+        </div>
+        <div class="alarm-form-row">
+          <input type="text" id="input-alarm-label" class="drive-input timer-label-input" placeholder="Etiqueta (ej: Despertar)" maxlength="28" autocomplete="off" aria-label="Etiqueta de la alarma">
+          <button class="timer-preset-pill" id="btn-alarm-repeat" type="button">Todos los días</button>
+        </div>
+        <button class="btn-apple-primary timer-start-custom-btn" id="btn-alarm-add" type="button">＋ Agregar alarma</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AVISO DE ALARMA SONANDO -->
+  <div class="alarm-ring" id="alarm-ring" style="display:none;" role="alertdialog" aria-live="assertive">
+    <div class="alarm-ring-card">
+      <div class="alarm-ring-icon">⏰</div>
+      <div class="alarm-ring-title" id="alarm-ring-title">Alarma</div>
+      <div class="alarm-ring-time" id="alarm-ring-time"></div>
+      <div class="alarm-ring-actions">
+        <button class="timer-preset-pill" id="btn-alarm-snooze" type="button">Posponer 5 min</button>
+        <button class="btn-apple-primary" id="btn-alarm-stop" type="button">Detener</button>
+      </div>
+    </div>
+  </div>
+
   <!-- SCRIPTS MODULARES (100% COMPATIBLES CON SAFARI IOS 12.5.7) -->
-  <script src="js/crypto-sync.js?v=28"></script>
-  <script src="js/qr.js?v=28"></script>
-  <script src="js/radios-catalog.js?v=28"></script>
-  <script src="js/weather.js?v=28"></script>
-  <script src="js/timer.js?v=28"></script>
-  <script src="js/drive.js?v=28"></script>
-  <script src="js/jellyfin.js?v=28"></script>
-  <script src="app.js?v=28"></script>
+  <script src="js/crypto-sync.js?v=29"></script>
+  <script src="js/qr.js?v=29"></script>
+  <script src="js/radios-catalog.js?v=29"></script>
+  <script src="js/weather.js?v=29"></script>
+  <script src="js/ringer.js?v=29"></script>
+  <script src="js/timer.js?v=29"></script>
+  <script src="js/alarm.js?v=29"></script>
+  <script src="js/watchdog.js?v=29"></script>
+  <script src="js/drive.js?v=29"></script>
+  <script src="js/jellyfin.js?v=29"></script>
+  <script src="app.js?v=29"></script>
 </body>
 </html>

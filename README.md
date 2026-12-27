@@ -9,7 +9,7 @@ Pantalla inteligente de pared diseñada específicamente para **iPad Mini 2 (iOS
 - **40 Radios en Vivo con Auto-Reconexión:** Catálogo curado de 40 emisoras chilenas y temáticas HTTPS (Noticias, Rock, Todos los Tiempos, Pop, Hacer Aseo, Cafetería, Electrónica, Jazz & Blues, Clásica y Navidad), acceso directo a las últimas 3 radios escuchadas y reconexión automática ante microcortes de red.
 - **Mi Música · Google Drive:** Reproduce tus archivos `.mp3` / `.m4a` desde una carpeta de Google Drive, organizando subcarpetas como Playlists con modo aleatorio.
 - **Jellyfin Hub (Música, Películas y Series):** Explorador integrado con paginación optimizada para 1 GB de RAM, búsqueda, continuación de reproducción, modo Cine y negociación `DeviceProfile` (Directo MP4 / HLS H.264) compatible con Safari iOS 12.
-- **Smart Connect Cifrado (Control Remoto):** Controla el iPad desde cualquier celular o computador escaneando un código QR generado **100% localmente en SVG**. Toda la sincronización sobre `ntfy.sh` viaja con cifrado autenticado extremo a extremo (SHA-256 CTR + HMAC-SHA256).
+- **Smart Connect Cifrado (Control Remoto):** Controla el iPad desde cualquier celular o computador escaneando un código QR generado **100% localmente en SVG**. Toda la sincronización sobre `ntfy.envs.net` viaja con cifrado autenticado extremo a extremo (SHA-256 CTR + HMAC-SHA256).
 - **Casa & Modo Noche Real:** Azulejos accesibles de hogar inteligente con **Modo Noche** que aplica una atenuación cálida real sobre el tablero para no encandilar de noche.
 
 ## 🗂️ Arquitectura Modular (Sin Bundler)

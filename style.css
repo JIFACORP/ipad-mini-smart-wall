@@ -878,17 +878,21 @@ body.is-remote {
 .timer-readout-group {
   display: flex;
   align-items: center;
+  flex: 1;
   min-width: 0;
+  overflow: hidden;
+  margin-right: 6px;
 }
 
 .timer-display {
-  font-size: 28px;
+  font-size: 25px;
   font-weight: 700;
   line-height: 1;
   color: #ffffff;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.5px;
-  margin-right: 7px;
+  margin-right: 6px;
+  flex-shrink: 0;
 }
 
 .timer-embedded.running .timer-display {
@@ -902,22 +906,23 @@ body.is-remote {
 .timer-active-btns {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
 }
 
 .timer-ctrl-btn {
-  width: 29px;
-  height: 29px;
+  width: 27px;
+  height: 27px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.16);
   color: #ffffff;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  margin-right: 5px;
+  margin-right: 4px;
   flex-shrink: 0;
 }
 
@@ -939,12 +944,12 @@ body.is-remote {
   border: 1px solid rgba(255, 255, 255, 0.13);
   color: rgba(255, 255, 255, 0.92);
   border-radius: var(--radius-pill);
-  padding: 6px 11px;
-  font-size: 12.5px;
+  padding: 5px 8px;
+  font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  margin-left: 5px;
+  margin-left: 4px;
 }
 
 .timer-preset-pill:first-child {
@@ -2570,4 +2575,168 @@ body.jf-native-video-fs .jf-video-overlay {
   .time-main {
     font-size: 136px;
   }
+}
+
+/* ============================================================
+   TEMPORIZADORES MÚLTIPLES · ALARMAS · AVISO SONANDO
+   ============================================================ */
+.timer-count-badge {
+  background: rgba(255, 179, 64, 0.2);
+  border: 1px solid rgba(255, 179, 64, 0.5);
+  color: #ffb340;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 7px;
+  margin-right: 6px;
+  cursor: pointer;
+}
+
+.timer-preset-pill.alarm {
+  padding: 6px 9px;
+}
+
+.timer-list {
+  margin-bottom: 12px;
+}
+
+.timer-list-row {
+  display: flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 7px 10px;
+  margin-top: 6px;
+}
+
+.timer-list-row:first-child {
+  margin-top: 0;
+}
+
+.timer-list-row.ringing {
+  background: rgba(255, 69, 58, 0.18);
+  border-color: rgba(255, 69, 58, 0.5);
+}
+
+.timer-list-row.off .timer-list-time,
+.timer-list-row.off .timer-list-name {
+  opacity: 0.45;
+}
+
+.timer-list-time {
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+  margin-right: 10px;
+  flex-shrink: 0;
+}
+
+.timer-list-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.75);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-right: 8px;
+}
+
+.timer-list-row .timer-ctrl-btn {
+  margin-left: 6px;
+  margin-right: 0;
+}
+
+.timer-ctrl-btn.alarm-toggle {
+  width: 44px;
+  border-radius: 15px;
+  font-size: 11px;
+}
+
+.timer-ctrl-btn.alarm-toggle.on {
+  background: rgba(48, 209, 88, 0.28);
+  border-color: rgba(48, 209, 88, 0.6);
+  color: #30d158;
+}
+
+.alarm-empty {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.55);
+  padding: 4px 2px 2px;
+}
+
+.alarm-form-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.alarm-form-row .timer-label-input {
+  flex: 1;
+  min-width: 0;
+  margin-right: 8px;
+}
+
+.alarm-form-row .timer-preset-pill {
+  margin-left: 0;
+}
+
+.alarm-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9999;
+  background: rgba(0, 0, 0, 0.82);
+  align-items: center;
+  justify-content: center;
+}
+
+.alarm-ring-card {
+  text-align: center;
+  padding: 28px 40px;
+  border-radius: 24px;
+  background: rgba(40, 40, 44, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  max-width: 420px;
+}
+
+.alarm-ring-icon {
+  font-size: 54px;
+  line-height: 1;
+}
+
+.alarm-ring-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-top: 10px;
+}
+
+.alarm-ring-time {
+  font-size: 46px;
+  font-weight: 700;
+  color: #ffb340;
+  font-variant-numeric: tabular-nums;
+  margin: 4px 0 18px;
+}
+
+.alarm-ring-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.alarm-ring-actions .timer-preset-pill {
+  padding: 12px 18px;
+  font-size: 15px;
+  margin-right: 10px;
+}
+
+.alarm-ring-actions .btn-apple-primary {
+  width: auto;
+  padding: 12px 26px;
 }

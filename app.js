@@ -852,12 +852,14 @@
     }
   }
 
+  var SYNC_BASE_URL = 'https://ntfy.envs.net';
+
   function sendSyncPayload(payload) {
     if (!activeRoomId) return Promise.resolve();
     payload.sender = myClientId;
     payload.ts = Date.now();
     var encryptedBody = Crypto.encryptPayload(activeRoomId, payload);
-    return fetch('https://ntfy.sh/' + encodeURIComponent(getTopicName()), {
+    return fetch(SYNC_BASE_URL + '/' + encodeURIComponent(getTopicName()), {
       method: 'POST',
       body: encryptedBody
     }).catch(function(err) {
@@ -909,7 +911,8 @@
       isPlaying: playingState,
       status: lastStatusText,
       devices: getDevicesStateMap(),
-      timer: SmartWall.Timer ? SmartWall.Timer.getSyncState() : null
+      timers: SmartWall.Timer ? SmartWall.Timer.getSyncState() : [],
+      alarms: SmartWall.Alarm ? SmartWall.Alarm.getSyncState() : null
     });
   }
 
@@ -1011,9 +1014,19 @@
     } else if (msg.action === 'timer_start' && msg.seconds > 0 && SmartWall.Timer) {
       SmartWall.Timer.startTimer(msg.seconds, msg.label || '', msg.preset || 0);
     } else if (msg.action === 'timer_toggle' && SmartWall.Timer) {
-      SmartWall.Timer.toggleTimerPause();
+      SmartWall.Timer.toggleTimerPause(msg.id || '');
     } else if (msg.action === 'timer_reset' && SmartWall.Timer) {
-      SmartWall.Timer.resetTimer();
+      SmartWall.Timer.resetTimer(msg.id || '');
+    } else if (msg.action === 'alarm_add' && SmartWall.Alarm) {
+      SmartWall.Alarm.add(msg.h, msg.m, msg.label || '', msg.repeat);
+    } else if (msg.action === 'alarm_toggle' && msg.id && SmartWall.Alarm) {
+      SmartWall.Alarm.toggle(String(msg.id));
+    } else if (msg.action === 'alarm_del' && msg.id && SmartWall.Alarm) {
+      SmartWall.Alarm.remove(String(msg.id));
+    } else if (msg.action === 'alarm_stop' && SmartWall.Alarm) {
+      SmartWall.Alarm.stop();
+    } else if (msg.action === 'alarm_snooze' && SmartWall.Alarm) {
+      SmartWall.Alarm.snooze();
     }
   }
 
@@ -1127,8 +1140,11 @@
       }
     }
 
-    if (state.timer && SmartWall.Timer) {
-      SmartWall.Timer.applyRemoteState(state.timer);
+    if (state.timers && SmartWall.Timer) {
+      SmartWall.Timer.applyRemoteState(state.timers);
+    }
+    if (state.alarms && SmartWall.Alarm) {
+      SmartWall.Alarm.applyRemoteState(state.alarms);
     }
   }
 
@@ -1144,7 +1160,7 @@
       return;
     }
 
-    var sseUrl = 'https://ntfy.sh/' + encodeURIComponent(getTopicName()) + '/sse';
+    var sseUrl = SYNC_BASE_URL + '/' + encodeURIComponent(getTopicName()) + '/sse';
     syncEventSource = new EventSource(sseUrl);
 
     syncEventSource.onopen = function() {
@@ -1228,6 +1244,24 @@
       sendCommand: sendSyncPayload
     });
   }
+  if (SmartWall.Alarm) {
+    SmartWall.Alarm.init({
+      isRemoteMode: coreApi.isRemoteMode,
+      publishState: publishState,
+      sendCommand: sendSyncPayload
+    });
+  }
+  if (SmartWall.Watchdog) {
+    SmartWall.Watchdog.init({
+      isBusy: function() {
+        if (!isRemoteMode && playingState) return true;
+        if (!isRemoteMode && audioMode === 'radio' && radioDesiredPlaying) return true;
+        if (SmartWall.Timer && SmartWall.Timer.isBusy()) return true;
+        if (SmartWall.Alarm && SmartWall.Alarm.isBusy()) return true;
+        return false;
+      }
+    });
+  }
   if (SmartWall.Drive) {
     SmartWall.Drive.init(coreApi);
   }
@@ -1263,6 +1297,8 @@
     elRemoteView.style.display = 'none';
     elDashboardView.style.display = 'flex';
     updateClock();
+    if (SmartWall.Timer) SmartWall.Timer.restoreLocal();
+    if (SmartWall.Alarm) SmartWall.Alarm.restoreLocal();
     if (SmartWall.Weather) SmartWall.Weather.fetchWeather();
     connectSync();
   }
@@ -1405,7 +1441,8 @@
     modalConnect,
     document.getElementById('modal-drive'),
     document.getElementById('modal-jellyfin'),
-    document.getElementById('modal-timer')
+    document.getElementById('modal-timer'),
+    document.getElementById('modal-alarm')
   ];
   for (var mi = 0; mi < allModals.length; mi++) {
     (function(modal) {
@@ -1447,6 +1484,15 @@
       }
     });
   }
+
+  global.addEventListener('hashchange', function() {
+    var code = Crypto.sanitizeRoomCode(parseParamFromString(global.location.hash, 'control'));
+    if (code) {
+      enterRemoteMode(code);
+    } else if (isRemoteMode) {
+      exitRemoteMode();
+    }
+  });
 
   if (isRemoteMode) {
     enterRemoteMode(activeRoomId);

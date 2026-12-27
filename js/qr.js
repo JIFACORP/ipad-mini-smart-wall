@@ -406,7 +406,7 @@
     var version = pickVersion(bytes.length);
     var codewords = encodeCodewords(version, bytes);
     var qr = createMatrix(version, codewords);
-    var border = 2;
+    var border = 4;
     var full = qr.size + border * 2;
     var path = '';
 
